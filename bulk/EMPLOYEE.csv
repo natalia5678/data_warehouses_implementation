@@ -1,7 +1,19 @@
 EmployeeID,BossEmployeeID,FirstName,LastName,NameAndSurname,Role,Education,DateOfAcceptance,WorkExperience,DateOfBirth,AgeCategory,IsCurrent,ValidFrom,ValidTo
-EMP-0000001,,Adam,Mickiewicz,Adam Mickiewicz,Head Manager,Second degree,2015-03-01,more than five years,1975-06-10,from 50 to 60,1,2015-03-01,2026-12-31
-EMP-0000002,EMP-0000001,Ewa,Kaminska,Ewa Kaminska,Receptionist,First degree,2020-05-15,more than five years,1990-11-20,from 30 to 40,1,2020-05-15,2026-12-31
-EMP-0000003,EMP-0000001,Tomasz,Lewandowski,Tomasz Lewandowski,Technician,Graduate,2023-08-01,between one and five years,1995-02-14,from 30 to 40,1,2023-08-01,2026-12-31
-EMP-0000004,EMP-0000002,Katarzyna,Wojcik,Katarzyna Wojcik,Receptionist,First degree,2025-11-01,up to one year,2001-03-30,from 18 to 30,1,2025-11-01,2026-12-31
-EMP-0000005,EMP-0000003,Marek,Kowalczyk,Marek Kowalczyk,Housekeeper,Middle school,2024-02-10,between one and five years,1988-12-05,from 30 to 40,1,2024-02-10,2026-12-31
-EMP-0000006,,Zofia,Dabrowska,Zofia Dabrowska,Head Manager,Second degree,2019-01-10,more than five years,1980-08-19,from 40 to 50,1,2019-01-10,2026-12-31
+EMP0001,,Jennifer,Taylor,Jennifer Taylor,Head Manager,Second degree,2015-03-01,more than five years,1975-06-10,from 40 to 50,1,2015-03-01,9999-12-31
+EMP0002,EMP0001,Christopher,Anderson,Christopher Anderson,Receptionist,First degree,2020-05-15,between one and five years,1990-11-20,from 30 to 40,1,2020-05-15,9999-12-31
+EMP0003,EMP0001,Matthew,Thomas,Matthew Thomas,Housekeeper,First degree,2021-08-01,between one and five years,1995-02-14,from 30 to 40,1,2021-08-01,9999-12-31
+EMP0004,EMP0001,Joshua,White,Joshua White,Technician,First degree,2019-02-10,more than five years,1988-12-05,from 30 to 40,1,2019-02-10,9999-12-31
+EMP0005,EMP0001,Amanda,Harris,Amanda Harris,Kitchen staff,First degree,2019-01-10,more than five years,1980-08-19,from 40 to 50,1,2019-01-10,9999-12-31
+EMP0006,,Brian,Martinez,Brian Martinez,Head Manager,Second degree,2012-09-03,more than five years,1970-04-22,from 50 to 60,1,2012-09-03,9999-12-31
+EMP0007,EMP0006,Laura,Robinson,Laura Robinson,Receptionist,First degree,2021-04-12,between one and five years,1992-10-02,from 30 to 40,1,2021-04-12,9999-12-31
+EMP0008,EMP0006,Kevin,Clark,Kevin Clark,Technician,First degree,2018-06-25,more than five years,1985-01-17,from 40 to 50,1,2018-06-25,9999-12-31
+EMP0009,,Sarah,Lewis,Sarah Lewis,Head Manager,Second degree,2022-02-01,between one and five years,1981-03-09,from 40 to 50,1,2022-02-01,9999-12-31
+EMP0010,EMP0009,Daniel,Walker,Daniel Walker,Receptionist,First degree,2022-03-14,between one and five years,1994-07-28,from 30 to 40,1,2022-03-14,9999-12-31
+EMP0011,EMP0002,Ashley,Jackson,Ashley Jackson,Receptionist,Graduate,2023-11-02,between one and five years,2001-03-30,from 18 to 30,1,2023-11-02,9999-12-31
+EMP0012,EMP0003,Steven,Young,Steven Young,Housekeeper,Middle school,2022-06-20,between one and five years,1998-09-11,from 18 to 30,0,2022-06-20,2025-01-01
+EMP0012,EMP0002,Steven,Young,Steven Young,Receptionist,Middle school,2025-01-02,up to one year,1998-09-11,from 18 to 30,1,2025-01-02,9999-12-31
+EMP0013,EMP0008,Nicole,King,Nicole King,Technician,Graduate,2023-01-09,between one and five years,1997-05-03,from 18 to 30,1,2023-01-09,9999-12-31
+EMP0014,EMP0007,Ryan,Wright,Ryan Wright,Receptionist,Middle school,2024-03-18,between one and five years,2003-12-12,from 18 to 30,1,2024-03-18,9999-12-31
+EMP0015,EMP0010,Megan,Scott,Megan Scott,Receptionist,Graduate,2023-07-01,between one and five years,1999-02-25,from 18 to 30,1,2023-07-01,9999-12-31
+EMP0016,EMP0005,Jason,Green,Jason Green,Kitchen staff,Middle school,2022-10-05,between one and five years,1987-06-30,from 30 to 40,1,2022-10-05,9999-12-31
+EMP0017,EMP0003,Emily,Baker,Emily Baker,Housekeeper,Graduate,2025-01-15,up to one year,2004-08-08,from 18 to 30,1,2025-01-15,9999-12-31

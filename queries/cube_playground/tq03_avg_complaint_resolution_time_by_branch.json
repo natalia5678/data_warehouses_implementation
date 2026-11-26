@@ -1,0 +1,21 @@
+{
+  "measures": [
+    "GuestRequest.averageResponseTimeMinutes",
+    "GuestRequest.complaints"
+  ],
+  "dimensions": [
+    "GuestRequest.branchName"
+  ],
+  "filters": [
+    {
+      "member": "GuestRequest.isComplaint",
+      "operator": "equals",
+      "values": [
+        "Yes"
+      ]
+    }
+  ],
+  "order": {
+    "GuestRequest.averageResponseTimeMinutes": "desc"
+  }
+}

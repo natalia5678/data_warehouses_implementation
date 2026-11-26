@@ -1,0 +1,24 @@
+{
+  "measures": [
+    "Stay.stays",
+    "Stay.totalRequests",
+    "Stay.averageStaffRating"
+  ],
+  "filters": [
+    {
+      "member": "Stay.stayId",
+      "operator": "equals",
+      "values": [
+        "STAY0000005"
+      ]
+    },
+    {
+      "member": "GuestRequest.role",
+      "operator": "equals",
+      "values": [
+        "Receptionist",
+        "Technician"
+      ]
+    }
+  ]
+}

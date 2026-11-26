@@ -1,0 +1,15 @@
+{
+  "measures": [
+    "GuestRequest.requests",
+    "GuestRequest.averageResponseTimeMinutes"
+  ],
+  "dimensions": [
+    "GuestRequest.hotelManager",
+    "GuestRequest.departmentManager",
+    "GuestRequest.employeeId"
+  ],
+  "order": {
+    "GuestRequest.hotelManager": "asc",
+    "GuestRequest.departmentManager": "asc"
+  }
+}

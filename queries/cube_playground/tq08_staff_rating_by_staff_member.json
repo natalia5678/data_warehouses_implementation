@@ -1,0 +1,19 @@
+{
+  "measures": [
+    "Stay.averageStaffRating",
+    "Stay.stays"
+  ],
+  "dimensions": [
+    "GuestRequest.employeeId",
+    "GuestRequest.employeeName"
+  ],
+  "filters": [
+    {
+      "member": "GuestRequest.employeeId",
+      "operator": "set"
+    }
+  ],
+  "order": {
+    "Stay.averageStaffRating": "desc"
+  }
+}

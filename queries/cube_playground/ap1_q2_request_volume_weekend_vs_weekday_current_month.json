@@ -1,0 +1,17 @@
+{
+  "measures": [
+    "GuestRequest.requests"
+  ],
+  "dimensions": [
+    "GuestRequest.workingRequestDay"
+  ],
+  "timeDimensions": [
+    {
+      "dimension": "GuestRequest.requestDate",
+      "dateRange": [
+        "2025-02-01",
+        "2025-02-28"
+      ]
+    }
+  ]
+}

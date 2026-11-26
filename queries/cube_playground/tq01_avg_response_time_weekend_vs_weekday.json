@@ -1,0 +1,9 @@
+{
+  "measures": [
+    "GuestRequest.averageResponseTimeMinutes",
+    "GuestRequest.requests"
+  ],
+  "dimensions": [
+    "GuestRequest.workingRequestDay"
+  ]
+}

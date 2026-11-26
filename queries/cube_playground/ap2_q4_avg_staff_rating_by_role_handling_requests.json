@@ -1,0 +1,15 @@
+{
+  "measures": [
+    "Stay.averageStaffRating",
+    "Stay.stays"
+  ],
+  "dimensions": [
+    "GuestRequest.role"
+  ],
+  "filters": [
+    {
+      "member": "GuestRequest.role",
+      "operator": "set"
+    }
+  ]
+}

@@ -1,6 +1,16 @@
 StayID,MealOffer
-STAY-2026-0001,Breakfast and Supper
-STAY-2026-0002,Breakfast Only
-STAY-2026-0003,None
-STAY-2026-0004,Supper Only
-STAY-2026-0005,Breakfast and Supper
+STAY0000001,Breakfast Only
+STAY0000002,None
+STAY0000003,Supper Only
+STAY0000004,Breakfast and Supper
+STAY0000005,Breakfast and Supper
+STAY0000006,None
+STAY0000007,Breakfast Only
+STAY0000008,Supper Only
+STAY0000009,Breakfast Only
+STAY0000010,Breakfast Only
+STAY0000011,Breakfast and Supper
+STAY0000012,None
+STAY0000013,Breakfast Only
+STAY0000014,Supper Only
+STAY0000015,None

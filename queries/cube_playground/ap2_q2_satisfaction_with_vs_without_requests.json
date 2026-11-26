@@ -1,0 +1,11 @@
+{
+  "measures": [
+    "Stay.averageOverallRating",
+    "Stay.averageStaffRating",
+    "Stay.averageResponseRating",
+    "Stay.stays"
+  ],
+  "dimensions": [
+    "Stay.stayRequestVolumeCategory"
+  ]
+}

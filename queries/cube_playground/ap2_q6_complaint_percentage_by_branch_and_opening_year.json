@@ -1,0 +1,15 @@
+{
+  "measures": [
+    "Stay.complaintPercentage",
+    "Stay.totalComplaints",
+    "Stay.totalRequests"
+  ],
+  "dimensions": [
+    "Stay.branchOpeningCategory",
+    "Stay.yearOpened",
+    "Stay.branchName"
+  ],
+  "order": {
+    "Stay.yearOpened": "asc"
+  }
+}

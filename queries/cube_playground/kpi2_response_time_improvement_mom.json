@@ -1,0 +1,21 @@
+{
+  "measures": [
+    "GuestRequest.averageResponseTimeMinutes",
+    "GuestRequest.previousMonthAverageResponseTimeMinutes",
+    "GuestRequest.responseTimeImprovementMoM",
+    "GuestRequest.responseTimeTargetMet"
+  ],
+  "timeDimensions": [
+    {
+      "dimension": "GuestRequest.requestDate",
+      "granularity": "month",
+      "dateRange": [
+        "2024-11-01",
+        "2025-02-28"
+      ]
+    }
+  ],
+  "order": {
+    "GuestRequest.requestDate": "asc"
+  }
+}

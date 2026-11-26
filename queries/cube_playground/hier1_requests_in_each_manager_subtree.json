@@ -1,0 +1,23 @@
+{
+  "measures": [
+    "GuestRequest.requests",
+    "GuestRequest.averageResponseTimeMinutes"
+  ],
+  "dimensions": [
+    "Manager.managerEmployeeId",
+    "Manager.managerName",
+    "Manager.managerRole"
+  ],
+  "filters": [
+    {
+      "member": "EmployeeHierarchy.depthDistance",
+      "operator": "gt",
+      "values": [
+        "0"
+      ]
+    }
+  ],
+  "order": {
+    "GuestRequest.requests": "desc"
+  }
+}

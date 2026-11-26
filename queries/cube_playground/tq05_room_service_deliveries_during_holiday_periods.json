@@ -1,0 +1,37 @@
+{
+  "measures": [
+    "GuestRequest.requests"
+  ],
+  "dimensions": [
+    "GuestRequest.vacationRequestDay",
+    "GuestRequest.holidayRequestDay"
+  ],
+  "filters": [
+    {
+      "member": "GuestRequest.category",
+      "operator": "equals",
+      "values": [
+        "ordering room service",
+        "ordering a meal to a specific room"
+      ]
+    },
+    {
+      "or": [
+        {
+          "member": "GuestRequest.vacationRequestDay",
+          "operator": "notEquals",
+          "values": [
+            "non-holiday"
+          ]
+        },
+        {
+          "member": "GuestRequest.holidayRequestDay",
+          "operator": "notEquals",
+          "values": [
+            "None"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "measures": [
+    "GuestRequest.requests"
+  ],
+  "dimensions": [
+    "GuestRequest.category",
+    "GuestRequest.isComplaint"
+  ],
+  "timeDimensions": [
+    {
+      "dimension": "GuestRequest.requestDate",
+      "dateRange": [
+        "2025-02-01",
+        "2025-02-28"
+      ]
+    }
+  ],
+  "order": {
+    "GuestRequest.requests": "desc"
+  }
+}

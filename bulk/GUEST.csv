@@ -1,5 +1,12 @@
 GuestID,FirstName,LastName,Email,PhoneNumber,DateOfBirth,AgeCategoryGuest,IsCurrent
-1,Jan,Kowalski,jan.kowalski@example.com,+48500100101,1985-04-12,from 40 to 50,1
-2,Anna,Nowak,anna.nowak@example.com,+48500100102,1994-09-23,from 30 to 40,1
-3,Piotr,Wisniewski,piotr.w@example.com,+48500100103,1960-01-15,more than 60,1
-4,Maria,Zielinska,maria.z@example.com,+48500100104,2003-07-08,from 18 to 30,1
+1,Danielle,Johnson,danielle.johnson@example.org,84920173645,1982-04-14,from 40 to 50,1
+2,Robert,Miller,robert.miller@example.net,39104827561,1991-09-21,from 30 to 40,1
+3,Patricia,Davis,pdavis@example.net,72649103852,1958-01-19,more than 60,0
+3,Patricia,Davis,patricia.davis@example.com,72649103852,1958-01-19,more than 60,1
+4,Michael,Wilson,michael.wilson@example.org,51839204716,2002-07-08,from 18 to 30,1
+5,Jessica,Moore,jessica.moore@example.com,60417382915,1976-11-30,from 40 to 50,1
+6,David,Brown,david.brown@example.net,27593018462,1969-02-03,from 50 to 60,1
+7,Sophia,Lee,sophia.lee@example.org,93027461583,2008-05-17,between 15 and 18,1
+8,James,Hall,james.hall@example.com,18463920571,1945-10-22,more than 60,1
+9,Olivia,Allen,olivia.allen@example.net,46281937504,1988-06-06,from 30 to 40,1
+10,Thomas,Young,thomas.young@example.org,70394615828,1999-12-01,from 18 to 30,1

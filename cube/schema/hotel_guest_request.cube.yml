@@ -1,31 +1,41 @@
+# Marble Guest Request semantic layer (Cube Core).
+# A Cube Core cube is a logical semantic model over a SQL source (here the flat tables of the data warehouse):
+# measures are aggregated values, dimensions are attributes for grouping and filtering, joins connect cubes and
+# declare their cardinality, and hierarchies group dimensions into drill-down paths. Cube generates the SQL.
+#
+# Note on averages: SQL Server's AVG over INT/TINYINT columns returns an integer (it truncates), so every average
+# below casts its column to DECIMAL first.
 cubes:
-  # ============================================================================
-  # CUBE 1: StayFact (Built on dbo.FlatTableStay / dbo.FLAT_TABLE_STAY)
-  # ============================================================================
-  - name: StayFact
-    sql_table: dbo.FlatTableStay
-    # To use the materialized physical flat table instead of the view, uncomment:
-    # sql_table: dbo.FLAT_TABLE_STAY
-    title: Hotel Stays & Post-Stay Surveys
+  # ===========================================================================================================
+  # Fact 1: Stay fact (FlatTable)
+  # ===========================================================================================================
+  - name: Stay
+    # To use the physical table instead of the view, set sql_table to dbo.FLAT_TABLE.
+    sql_table: dbo.FlatTable
+    #sql_table: dbo.FLAT_TABLE
+    title: Hotel Stays and Post-Stay Surveys
     description: >
-      Semantic model for completed guest stays, request/complaint volume summaries,
-      and mandatory post-stay satisfaction ratings.
+      One row per completed stay of one guest in a specific room of a hotel branch, with the meal offer, the number of
+      requests and complaints logged during the stay, and the mandatory post-stay survey scores (1-10).
 
     joins:
-      # Connects StayFact -> StayProfile -> GuestRequest to solve multi-fact / fanout queries
-      # (e.g. Query 9: Average staff rating grouped by staff roles handling the requests)
-      - name: StayProfile
-        relationship: many_to_one
-        sql: "{CUBE}.Id_StayProfile = {StayProfile.idStayProfile}"
+      # FANOUT: one stay has zero or more requests (one_to_many). When a query combines Stay measures with GuestRequest
+      # members (e.g. average staff rating by the role of the staff handling the requests), the raw join repeats a stay
+      # once per request. Because both cubes declare a primary key, Cube treats Stay measures as "multiplied" and
+      # aggregates them over DISTINCT stay keys, so every stay is counted once per group instead of once per request.
+      - name: GuestRequest
+        relationship: one_to_many
+        sql: "{CUBE}.StayID = {GuestRequest.stayId}"
 
     measures:
-      - name: stayCount
+      - name: stays
         type: count
-        description: Number of completed stays.
+        description: Number of stays (COUNT(1)).
 
-      - name: completedSurveysCount
-        type: count
-        description: Number of completed mandatory post-stay surveys.
+      - name: completedSurveys
+        sql: SurveyID
+        type: count_distinct
+        description: Number of completed post-stay surveys (one mandatory survey per stay).
 
       - name: totalLengthOfStayDays
         sql: LengthOfStayDays
@@ -33,105 +43,105 @@ cubes:
         description: Total length of stay in days.
 
       - name: averageLengthOfStayDays
-        sql: LengthOfStayDays
+        sql: "CAST({CUBE}.LengthOfStayDays AS DECIMAL(10,2))"
         type: avg
         format: number_2
         description: Average length of stay in days.
 
-      - name: totalRequestsCount
+      - name: totalRequests
         sql: TotalRequestsCount
         type: sum
-        description: Total number of requests logged across stays.
+        description: Total number of requests logged during the stays.
 
       - name: averageRequestsPerStay
-        sql: TotalRequestsCount
+        sql: "CAST({CUBE}.TotalRequestsCount AS DECIMAL(10,2))"
         type: avg
         format: number_2
         description: Average number of requests per stay.
 
-      - name: totalComplaintsCount
+      - name: totalComplaints
         sql: TotalComplaintsCount
         type: sum
-        description: Total number of complaint requests logged across stays.
+        description: Total number of complaints logged during the stays.
 
       - name: averageComplaintsPerStay
-        sql: TotalComplaintsCount
+        sql: "CAST({CUBE}.TotalComplaintsCount AS DECIMAL(10,2))"
         type: avg
         format: number_2
         description: Average number of complaints per stay.
 
-      - name: complaintPercentage
-        sql: "100.0 * {totalComplaintsCount} / NULLIF({totalRequestsCount}, 0)"
-        type: number
-        format: number_2
-        description: Percentage of total requests that were complaints.
-
       - name: averageOverallRating
-        sql: OverallRating
+        sql: "CAST({CUBE}.OverallRating AS DECIMAL(10,2))"
         type: avg
         format: number_2
-        description: Average overall stay satisfaction rating (1-10 scale).
+        description: Average overall stay rating (1-10).
 
       - name: averageStaffRating
-        sql: StaffRating
+        sql: "CAST({CUBE}.StaffRating AS DECIMAL(10,2))"
         type: avg
         format: number_2
-        description: Average staff helpfulness rating (1-10 scale).
+        description: Average staff helpfulness rating (1-10).
 
       - name: averageResponseRating
-        sql: ResponseRating
+        sql: "CAST({CUBE}.ResponseRating AS DECIMAL(10,2))"
         type: avg
         format: number_2
-        description: Average response time satisfaction rating (1-10 scale).
+        description: Average response time satisfaction rating (1-10).
 
-      # --- KPI 1: Month-over-Month Overall Satisfaction Delta (Target >= +0.1 / month) ---
+      - name: complaintPercentage
+        sql: "100.0 * {totalComplaints} / NULLIF({totalRequests}, 0)"
+        type: number
+        format: number_2
+        description: Complaints as a percentage of all requests logged during the stays.
+
+      # --- Business objective 1: average overall satisfaction must grow by at least 0.1 every month ---
+      # Query with Stay.checkoutDate at month granularity and full calendar-month date ranges (the survey is filled in
+      # after check-out). Avoid filtering on checkoutYear/checkoutMonth: those filters would also cut the previous month.
       - name: previousMonthAverageOverallRating
         sql: "{averageOverallRating}"
         type: number
+        # multi_stage: first aggregate per month, then shift the aggregated value by one month.
         multi_stage: true
         time_shift:
           - time_dimension: checkoutDate
             interval: 1 month
             type: prior
         format: number_2
-        description: Average overall stay rating in the immediately preceding month.
+        description: Average overall rating of the previous calendar month.
 
       - name: overallSatisfactionDeltaMoM
         sql: "{averageOverallRating} - {previousMonthAverageOverallRating}"
         type: number
         multi_stage: true
         format: number_2
-        description: Month-over-month change in average overall stay rating (target >= +0.10).
+        description: >
+          OverallSatisfactionDeltaMoM = AVG(OverallRating)[current month] - AVG(OverallRating)[previous month].
+          NULL when the previous month has no surveys.
 
       - name: overallSatisfactionTargetMet
         sql: "CASE WHEN {overallSatisfactionDeltaMoM} IS NULL THEN NULL WHEN {overallSatisfactionDeltaMoM} >= 0.1 THEN 1 ELSE 0 END"
         type: number
         multi_stage: true
-        description: Binary KPI indicator (1 if MoM overall rating delta >= +0.1, 0 otherwise).
+        description: 1 if the overall rating grew by at least 0.1 month over month, 0 if not, NULL if not measurable.
 
     dimensions:
-      - name: factKey
+      # Primary key: identifies the fact grain; required for the fanout protection described at the join above.
+      - name: stayKey
         sql: Id_Stay
         type: number
         primary_key: true
         public: false
-        description: Surrogate primary key identifying the stay fact grain (prevents fanout).
-
-      - name: idStayProfile
-        sql: Id_StayProfile
-        type: number
-        public: false
-        description: Foreign key to StayProfile dimension.
+        description: Surrogate key of the stay fact.
 
       - name: stayId
         sql: StayID
         type: string
-        description: Operational stay business identifier.
+        description: Operational stay identifier.
 
       - name: mealOffer
         sql: MealOffer
         type: string
-        description: Meal package chosen ('None', 'Breakfast Only', 'Supper Only', 'Breakfast and Supper').
+        description: "Meal package: None, Breakfast Only, Supper Only, Breakfast and Supper."
 
       - name: surveyId
         sql: SurveyID
@@ -141,9 +151,8 @@ cubes:
       - name: stayRequestVolumeCategory
         sql: StayRequestVolumeCategory
         type: string
-        description: "Categorized request count per stay: 'No Requests', '1-3 Requests', 'More than 3 Requests'."
+        description: "Requests per stay: No Requests, 1-3 Requests, More than 3 Requests."
 
-      # Room Dimensions
       - name: roomId
         sql: RoomID
         type: string
@@ -152,14 +161,13 @@ cubes:
       - name: roomNumber
         sql: RoomNumber
         type: string
-        description: Physical door room number.
+        description: Door number of the room.
 
       - name: apartmentType
         sql: ApartmentType
         type: string
-        description: "Room category: Standard, Deluxe, or Superior."
+        description: "Room category: Standard, Deluxe, Superior."
 
-      # Branch Dimensions
       - name: branchId
         sql: BranchID
         type: number
@@ -168,38 +176,37 @@ cubes:
       - name: branchName
         sql: BranchName
         type: string
-        description: Name of the hotel branch.
+        description: Hotel branch name.
 
-      - name: branchCity
+      - name: city
         sql: City
         type: string
-        description: City where the hotel branch is located.
+        description: City of the hotel branch.
 
-      - name: branchAddress
-        sql: Address
+      - name: address
+        sql: "{CUBE}.[Address]"
         type: string
         description: Street address of the hotel branch.
 
-      - name: branchPostalCode
+      - name: postalCode
         sql: PostalCode
         type: string
         description: Postal code of the hotel branch.
 
-      - name: branchYearOpened
+      - name: yearOpened
         sql: YearOpened
         type: number
-        description: Year when the hotel branch opened.
+        description: Year when the branch was opened.
 
       - name: branchOpeningCategory
         sql: BranchOpeningCategory
         type: string
-        description: "Branch operational age band: 'Legacy (+15 years)', 'Modern (5-15 years)', 'New (up to 5 years)'."
+        description: "Branch age on the check-out date: Legacy (+15 years), Modern (5-15 years), New (up to 5 years)."
 
-      # Guest Dimensions
       - name: guestId
         sql: GuestID
         type: number
-        description: Registered guest identifier.
+        description: Guest business identifier.
 
       - name: guestFirstName
         sql: FirstName
@@ -214,269 +221,241 @@ cubes:
       - name: guestEmail
         sql: Email
         type: string
-        description: Guest contact email.
+        description: Guest e-mail address.
 
       - name: guestPhoneNumber
         sql: PhoneNumber
         type: string
-        description: Guest contact phone number.
+        description: Guest phone number.
 
       - name: guestDateOfBirth
         sql: "CAST({CUBE}.DateOfBirth AS DATETIME2)"
         type: time
         description: Guest date of birth.
 
-      - name: guestAgeCategory
+      - name: ageCategoryGuest
         sql: AgeCategoryGuest
         type: string
-        description: Guest age band.
+        description: Guest age category.
 
-      # Check-In Date Dimensions
+      # --- Check-in date (role-playing DATE) ---
       - name: checkinYear
         sql: CheckinYear
         type: number
-        description: Calendar year of check-in.
+        description: Check-in year.
 
       - name: checkinMonth
         sql: CheckinMonth
         type: string
-        description: Calendar month name of check-in.
+        description: Check-in month name.
 
       - name: checkinMonthNo
         sql: CheckinMonthNo
         type: number
-        description: Calendar month number (1-12) of check-in.
+        description: Check-in month number (1-12).
 
       - name: checkinDate
+        # Cube time dimensions expect timestamp-like values; cast SQL Server DATE to DATETIME2.
         sql: "CAST({CUBE}.CheckinDate AS DATETIME2)"
         type: time
-        description: Calendar date of guest check-in.
+        description: Check-in date.
 
       - name: checkinDayOfWeek
         sql: CheckinDayOfWeek
         type: string
-        description: Day of week of check-in.
+        description: Check-in day of week.
 
       - name: checkinDayOfWeekNo
         sql: CheckinDayOfWeekNo
         type: number
-        description: Day of week number (1-7) of check-in.
+        description: Check-in day of week number (1 = Monday).
 
       - name: workingCheckinDay
         sql: WorkingCheckinDay
         type: string
-        description: "'working day' or 'weekend' for check-in date."
+        description: "Check-in on a working day or weekend."
 
       - name: vacationCheckinDay
         sql: VacationCheckinDay
         type: string
-        description: Vacation period classification for check-in date.
+        description: "Vacation period of the check-in date: non-holiday, winter holiday, summer holiday."
 
       - name: holidayCheckinDay
         sql: HolidayCheckinDay
         type: string
-        description: Holiday name on check-in date, or 'None'.
+        description: Holiday on the check-in date, or None.
 
-      # Check-Out Date Dimensions
+      # --- Check-out date (role-playing DATE) ---
       - name: checkoutYear
         sql: CheckoutYear
         type: number
-        description: Calendar year of check-out.
+        description: Check-out year.
 
       - name: checkoutMonth
         sql: CheckoutMonth
         type: string
-        description: Calendar month name of check-out.
+        description: Check-out month name.
 
       - name: checkoutMonthNo
         sql: CheckoutMonthNo
         type: number
-        description: Calendar month number (1-12) of check-out.
+        description: Check-out month number (1-12).
 
       - name: checkoutDate
         sql: "CAST({CUBE}.CheckoutDate AS DATETIME2)"
         type: time
-        description: Calendar date of guest check-out.
+        description: Check-out date (the month of the post-stay survey).
 
       - name: checkoutDayOfWeek
         sql: CheckoutDayOfWeek
         type: string
-        description: Day of week of check-out.
+        description: Check-out day of week.
 
       - name: checkoutDayOfWeekNo
         sql: CheckoutDayOfWeekNo
         type: number
-        description: Day of week number (1-7) of check-out.
+        description: Check-out day of week number (1 = Monday).
 
       - name: workingCheckoutDay
         sql: WorkingCheckoutDay
         type: string
-        description: "'working day' or 'weekend' for check-out date."
+        description: "Check-out on a working day or weekend."
 
       - name: vacationCheckoutDay
         sql: VacationCheckoutDay
         type: string
-        description: Vacation period classification for check-out date.
+        description: "Vacation period of the check-out date: non-holiday, winter holiday, summer holiday."
 
       - name: holidayCheckoutDay
         sql: HolidayCheckoutDay
         type: string
-        description: Holiday name on check-out date, or 'None'.
+        description: Holiday on the check-out date, or None.
 
     hierarchies:
       - name: stayProfileHierarchy
         title: Stay Profile
-        levels:
-          - mealOffer
-          - stayId
+        levels: [mealOffer, stayId]
 
       - name: roomHierarchy
         title: Room
-        levels:
-          - apartmentType
-          - roomNumber
-          - roomId
+        levels: [apartmentType, roomNumber, roomId]
 
       - name: branchLocalizationHierarchy
         title: Branch Localization
-        levels:
-          - branchCity
-          - branchName
-          - branchId
+        levels: [city, branchName, branchId]
 
       - name: branchAgeHierarchy
         title: Branch Age
-        levels:
-          - branchOpeningCategory
-          - branchYearOpened
-          - branchName
-          - branchId
+        levels: [branchOpeningCategory, yearOpened, branchName, branchId]
 
       - name: guestHierarchy
         title: Guest
-        levels:
-          - guestAgeCategory
-          - guestId
+        levels: [ageCategoryGuest, guestId]
 
       - name: checkinDateHierarchy
         title: Check-In Date
-        levels:
-          - checkinYear
-          - checkinMonth
-          - checkinDate
+        levels: [checkinYear, checkinMonth, checkinDate]
 
       - name: checkinDayOfWeekHierarchy
         title: Check-In Day of Week
-        levels:
-          - checkinYear
-          - checkinMonth
-          - checkinDayOfWeek
-          - checkinDate
+        levels: [checkinYear, checkinMonth, checkinDayOfWeek, checkinDate]
 
       - name: checkinHolidayTimeHierarchy
         title: Check-In Holiday Time
-        levels:
-          - checkinYear
-          - vacationCheckinDay
-          - holidayCheckinDay
-          - checkinDate
+        levels: [checkinYear, vacationCheckinDay, holidayCheckinDay, checkinDate]
 
       - name: checkinWorkingDateHierarchy
         title: Check-In Working Date
-        levels:
-          - checkinYear
-          - checkinMonth
-          - workingCheckinDay
-          - checkinDate
+        levels: [checkinYear, checkinMonth, workingCheckinDay, checkinDate]
 
       - name: checkoutDateHierarchy
         title: Check-Out Date
-        levels:
-          - checkoutYear
-          - checkoutMonth
-          - checkoutDate
+        levels: [checkoutYear, checkoutMonth, checkoutDate]
 
       - name: checkoutDayOfWeekHierarchy
         title: Check-Out Day of Week
-        levels:
-          - checkoutYear
-          - checkoutMonth
-          - checkoutDayOfWeek
-          - checkoutDate
+        levels: [checkoutYear, checkoutMonth, checkoutDayOfWeek, checkoutDate]
 
       - name: checkoutHolidayTimeHierarchy
         title: Check-Out Holiday Time
-        levels:
-          - checkoutYear
-          - vacationCheckoutDay
-          - holidayCheckoutDay
-          - checkoutDate
+        levels: [checkoutYear, vacationCheckoutDay, holidayCheckoutDay, checkoutDate]
 
       - name: checkoutWorkingDateHierarchy
         title: Check-Out Working Date
-        levels:
-          - checkoutYear
-          - checkoutMonth
-          - workingCheckoutDay
-          - checkoutDate
+        levels: [checkoutYear, checkoutMonth, workingCheckoutDay, checkoutDate]
 
-  # ============================================================================
-  # CUBE 2: GuestRequest (Built on dbo.FlatTableRequest / dbo.FLAT_TABLE_REQUEST)
-  # ============================================================================
+  # ===========================================================================================================
+  # Fact 2: Guest request fact (FlatTable2)
+  # ===========================================================================================================
   - name: GuestRequest
-    sql_table: dbo.FlatTableRequest
-    # To use the materialized physical flat table instead of the view, uncomment:
-    # sql_table: dbo.FLAT_TABLE_REQUEST
-    title: Guest Service Requests & Complaints
+    # To use the physical table instead of the view, set sql_table to dbo.FLAT_TABLE2.
+    sql_table: dbo.FlatTable2
+    #sql_table: dbo.FLAT_TABLE2
+    title: Guest Requests and Complaints
     description: >
-      Semantic model for individual guest requests, orders, and complaints,
-      including response duration, manager intervention, and recursive staff hierarchy.
+      One row per guest request, order or complaint logged during a stay, handled by an employee in a room of a hotel
+      branch on a request date and hour, and resolved on a resolution date.
 
     joins:
-      - name: StayProfile
-        relationship: many_to_one
-        sql: "{CUBE}.Id_StayProfile = {StayProfile.idStayProfile}"
-
-      - name: EmployeeHierarchyBridge
-        relationship: many_to_one
-        sql: "{CUBE}.Id_Employee = {EmployeeHierarchyBridge.idEmployee}"
+      # RECURSIVE HIERARCHY: the request's employee version is linked to every ancestor (and itself) through the
+      # transitive-closure bridge. Requests are counted once per manager (fanout protection via primary keys), so a
+      # query by Manager.managerName returns the requests handled in each manager's whole subtree.
+      - name: EmployeeHierarchy
+        relationship: one_to_many
+        sql: "{CUBE}.Id_Employee = {EmployeeHierarchy.idEmployee}"
 
     measures:
-      - name: requestCount
+      - name: requests
         type: count
-        description: Total number of guest requests.
+        description: Number of requests (COUNT(1)).
+
+      - name: totalRequestCount
+        sql: RequestCount
+        type: sum
+        description: Sum of the RequestCount base metric (equal to the number of requests).
 
       - name: totalResponseTimeMinutes
         sql: ResponseTimeMinutes
         type: sum
-        description: Total request resolution time in minutes.
+        description: Total response time in minutes.
 
       - name: averageResponseTimeMinutes
-        sql: ResponseTimeMinutes
+        sql: "CAST({CUBE}.ResponseTimeMinutes AS DECIMAL(12,2))"
         type: avg
         format: number_2
-        description: Average request resolution time in minutes.
+        description: Average response (resolution) time in minutes.
 
-      - name: managerInterventionsCount
+      - name: managerInterventions
         sql: ManagerInterventionCount
         type: sum
-        description: Number of requests requiring Head Manager intervention.
+        description: Number of requests that required a Head Manager intervention.
 
       - name: managerInterventionRatio
-        sql: "100.0 * {managerInterventionsCount} / NULLIF({requestCount}, 0)"
+        sql: "100.0 * {managerInterventions} / NULLIF({totalRequestCount}, 0)"
         type: number
         format: number_2
-        description: Percentage of requests requiring Head Manager intervention.
+        description: Requests that required a Head Manager intervention, as a percentage of all requests.
 
-      - name: complaintsCount
-        sql: RequestID
+      - name: complaints
         type: count
         filters:
           - sql: "{CUBE}.Category IN ('equipment issue', 'loud neighbor complaint', 'bad service complaint', 'other complaint')"
-        description: Number of complaint requests.
+        description: Number of complaints (equipment issue, loud neighbor, bad service and other complaints).
 
-      # --- KPI 2: Month-over-Month Response Time Improvement (Target >= 2% reduction) ---
-      - name: previousMonthAverageResponseTime
+      - name: complaintPercentage
+        sql: "100.0 * {complaints} / NULLIF({requests}, 0)"
+        type: number
+        format: number_2
+        description: Complaints as a percentage of all requests.
+
+      - name: staysWithRequests
+        sql: StayID
+        type: count_distinct
+        description: Number of distinct stays that logged at least one request.
+
+      # --- Business objective 2: average response time must drop by at least 2% month over month ---
+      # Query with GuestRequest.requestDate at month granularity and full calendar-month date ranges.
+      - name: previousMonthAverageResponseTimeMinutes
         sql: "{averageResponseTimeMinutes}"
         type: number
         multi_stage: true
@@ -485,44 +464,40 @@ cubes:
             interval: 1 month
             type: prior
         format: number_2
-        description: Average response time in minutes during the immediately preceding month.
+        description: Average response time (minutes) of the previous calendar month.
 
       - name: responseTimeImprovementMoM
         sql: >
-          CASE
-            WHEN {previousMonthAverageResponseTime} > 0
-            THEN 100.0 * ({previousMonthAverageResponseTime} - {averageResponseTimeMinutes}) / NULLIF({previousMonthAverageResponseTime}, 0)
+          CASE WHEN {previousMonthAverageResponseTimeMinutes} > 0
+               THEN 100.0 * ({previousMonthAverageResponseTimeMinutes} - {averageResponseTimeMinutes})
+                    / NULLIF({previousMonthAverageResponseTimeMinutes}, 0)
           END
         type: number
         multi_stage: true
         format: number_2
-        description: Percentage improvement (reduction) in average response time vs. prior month (target >= 2.00%).
+        description: >
+          ResponseTimeImprovementMoM = (AVG(ResponseTimeMinutes)[previous month] - AVG(ResponseTimeMinutes)[current month])
+          / AVG(ResponseTimeMinutes)[previous month] * 100. Positive values mean faster responses.
 
       - name: responseTimeTargetMet
-        sql: "CASE WHEN {responseTimeImprovementMoM} IS NULL THEN NULL WHEN {responseTimeImprovementMoM} >= 2.0 THEN 1 ELSE 0 END"
+        sql: "CASE WHEN {responseTimeImprovementMoM} IS NULL THEN NULL WHEN {responseTimeImprovementMoM} >= 2 THEN 1 ELSE 0 END"
         type: number
         multi_stage: true
-        description: Binary KPI indicator (1 if average response time decreased by >= 2%, 0 otherwise).
+        description: 1 if the average response time dropped by at least 2% month over month, 0 if not, NULL if not measurable.
 
     dimensions:
-      - name: factKey
+      - name: requestKey
         sql: Id_Request
         type: number
         primary_key: true
         public: false
-        description: Surrogate primary key identifying the request fact grain (prevents fanout).
-
-      - name: idStayProfile
-        sql: Id_StayProfile
-        type: number
-        public: false
-        description: Foreign key to StayProfile bridge cube.
+        description: Surrogate key of the request fact.
 
       - name: idEmployee
         sql: Id_Employee
         type: number
         public: false
-        description: Foreign key to EmployeeHierarchyBridge cube.
+        description: Employee version key used to join the recursive hierarchy bridge.
 
       - name: requestId
         sql: RequestID
@@ -532,23 +507,27 @@ cubes:
       - name: category
         sql: Category
         type: string
-        description: Request or complaint category.
+        description: Request category.
+
+      - name: isComplaint
+        sql: "CASE WHEN {CUBE}.Category IN ('equipment issue', 'loud neighbor complaint', 'bad service complaint', 'other complaint') THEN 'Yes' ELSE 'No' END"
+        type: string
+        description: Yes for complaint categories, otherwise No.
 
       - name: stayId
         sql: StayID
         type: string
-        description: Operational stay identifier.
+        description: Operational identifier of the stay during which the request was logged.
 
       - name: mealOffer
         sql: MealOffer
         type: string
-        description: Meal package chosen for the stay.
+        description: Meal package of the stay.
 
-      # Employee & Recursive Management Hierarchy Dimensions
       - name: employeeId
         sql: EmployeeID
         type: string
-        description: Employee business key.
+        description: Employee business key (unique leaf level of the management hierarchy).
 
       - name: employeeFirstName
         sql: FirstName
@@ -560,37 +539,37 @@ cubes:
         type: string
         description: Employee last name.
 
-      - name: employeeNameAndSurname
+      - name: employeeName
         sql: NameAndSurname
         type: string
-        description: Employee full name.
+        description: Employee name and surname.
 
-      - name: employeeRole
-        sql: Role
+      - name: role
+        sql: "{CUBE}.[Role]"
         type: string
-        description: Employee job role.
+        description: "Employee role on the request date: Receptionist, Housekeeper, Technician, Head Manager, Kitchen staff."
 
-      - name: employeeEducation
+      - name: education
         sql: Education
         type: string
-        description: Employee education level.
+        description: Employee education.
 
-      - name: employeeDateOfAcceptance
+      - name: dateOfAcceptance
         sql: "CAST({CUBE}.DateOfAcceptance AS DATETIME2)"
         type: time
-        description: Date employee was hired into the current position.
+        description: Date of acceptance for work on the current position.
 
-      - name: employeeWorkExperience
+      - name: workExperience
         sql: WorkExperience
         type: string
-        description: Employee work experience band.
+        description: "Experience on the position on the request date: up to one year, between one and five years, more than five years."
 
       - name: employeeDateOfBirth
         sql: "CAST({CUBE}.DateOfBirth AS DATETIME2)"
         type: time
         description: Employee date of birth.
 
-      - name: employeeAgeCategory
+      - name: ageCategory
         sql: AgeCategory
         type: string
         description: Employee age category.
@@ -598,14 +577,13 @@ cubes:
       - name: hotelManager
         sql: HotelManager
         type: string
-        description: Top-level Head Manager resolved via recursive hierarchy traversal.
+        description: Head Manager of the hotel (root of the recursive hierarchy) on the request date.
 
       - name: departmentManager
         sql: DepartmentManager
         type: string
-        description: Direct functional supervisor resolved via recursive hierarchy traversal.
+        description: Functional group supervisor (Receptionist, Housekeeper, Technician or Kitchen manager).
 
-      # Room Dimensions
       - name: roomId
         sql: RoomID
         type: string
@@ -614,341 +592,283 @@ cubes:
       - name: roomNumber
         sql: RoomNumber
         type: string
-        description: Door room number.
+        description: Door number of the room.
 
       - name: apartmentType
         sql: ApartmentType
         type: string
-        description: Room category (Standard, Deluxe, Superior).
+        description: "Room category: Standard, Deluxe, Superior."
 
-      # Branch Dimensions
       - name: branchId
         sql: BranchID
         type: number
-        description: Hotel branch identifier.
+        description: Hotel branch business identifier.
 
       - name: branchName
         sql: BranchName
         type: string
         description: Hotel branch name.
 
-      - name: branchCity
+      - name: city
         sql: City
         type: string
-        description: Hotel branch city.
+        description: City of the hotel branch.
 
-      - name: branchAddress
-        sql: Address
+      - name: address
+        sql: "{CUBE}.[Address]"
         type: string
-        description: Hotel branch address.
+        description: Street address of the hotel branch.
 
-      - name: branchPostalCode
+      - name: postalCode
         sql: PostalCode
         type: string
-        description: Hotel branch postal code.
+        description: Postal code of the hotel branch.
 
-      - name: branchYearOpened
+      - name: yearOpened
         sql: YearOpened
         type: number
-        description: Year hotel branch opened.
+        description: Year when the branch was opened.
 
       - name: branchOpeningCategory
         sql: BranchOpeningCategory
         type: string
-        description: Branch age band ('Legacy (+15 years)', 'Modern (5-15 years)', 'New (up to 5 years)').
+        description: "Branch age on the request date: Legacy (+15 years), Modern (5-15 years), New (up to 5 years)."
 
-      # Request Time & Date Dimensions
-      - name: requestTimeOfDay
+      - name: timeOfDay
         sql: TimeOfDay
         type: string
-        description: Time-of-day band ('Morning', 'Afternoon', 'Evening', 'Night').
+        description: "Period of day of the request: Morning, Afternoon, Evening, Night."
 
-      - name: requestHour
-        sql: Hour
+      - name: hour
+        sql: "{CUBE}.[Hour]"
         type: number
-        description: Clock hour (0-23) when request was logged.
+        description: Hour of the request (0-23).
 
+      # --- Request date (role-playing DATE) ---
       - name: requestYear
         sql: RequestYear
         type: number
-        description: Calendar year of request logging.
+        description: Request year.
 
       - name: requestMonth
         sql: RequestMonth
         type: string
-        description: Calendar month name of request logging.
+        description: Request month name.
 
       - name: requestMonthNo
         sql: RequestMonthNo
         type: number
-        description: Calendar month number (1-12) of request logging.
+        description: Request month number (1-12).
 
       - name: requestDate
         sql: "CAST({CUBE}.RequestDate AS DATETIME2)"
         type: time
-        description: Calendar date when request was logged.
+        description: Request logging date.
 
       - name: requestDayOfWeek
         sql: RequestDayOfWeek
         type: string
-        description: Day of week when request was logged.
+        description: Request day of week.
 
       - name: requestDayOfWeekNo
         sql: RequestDayOfWeekNo
         type: number
-        description: Day of week number (1-7) when request was logged.
+        description: Request day of week number (1 = Monday).
 
       - name: workingRequestDay
         sql: WorkingRequestDay
         type: string
-        description: "'working day' or 'weekend' for request logging date."
+        description: "Request on a working day or weekend."
 
       - name: vacationRequestDay
         sql: VacationRequestDay
         type: string
-        description: Vacation period classification for request date.
+        description: "Vacation period of the request date: non-holiday, winter holiday, summer holiday."
 
       - name: holidayRequestDay
         sql: HolidayRequestDay
         type: string
-        description: Holiday name on request date, or 'None'.
+        description: Holiday on the request date, or None.
 
-      # Resolution Date Dimensions
+      # --- Resolution date (role-playing DATE) ---
       - name: resolutionYear
         sql: ResolutionYear
         type: number
-        description: Calendar year of request resolution.
+        description: Resolution year.
 
       - name: resolutionMonth
         sql: ResolutionMonth
         type: string
-        description: Calendar month name of request resolution.
+        description: Resolution month name.
 
       - name: resolutionMonthNo
         sql: ResolutionMonthNo
         type: number
-        description: Calendar month number (1-12) of request resolution.
+        description: Resolution month number (1-12).
 
       - name: resolutionDate
         sql: "CAST({CUBE}.ResolutionDate AS DATETIME2)"
         type: time
-        description: Calendar date when request was resolved.
+        description: Request resolution date.
 
       - name: resolutionDayOfWeek
         sql: ResolutionDayOfWeek
         type: string
-        description: Day of week when request was resolved.
+        description: Resolution day of week.
 
       - name: resolutionDayOfWeekNo
         sql: ResolutionDayOfWeekNo
         type: number
-        description: Day of week number (1-7) when request was resolved.
+        description: Resolution day of week number (1 = Monday).
 
       - name: workingResolutionDay
         sql: WorkingResolutionDay
         type: string
-        description: "'working day' or 'weekend' for resolution date."
+        description: "Resolution on a working day or weekend."
 
       - name: vacationResolutionDay
         sql: VacationResolutionDay
         type: string
-        description: Vacation period classification for resolution date.
+        description: "Vacation period of the resolution date: non-holiday, winter holiday, summer holiday."
 
       - name: holidayResolutionDay
         sql: HolidayResolutionDay
         type: string
-        description: Holiday name on resolution date, or 'None'.
+        description: Holiday on the resolution date, or None.
 
     hierarchies:
       - name: stayProfileHierarchy
         title: Stay Profile
-        levels:
-          - mealOffer
-          - stayId
+        levels: [mealOffer, stayId]
 
       - name: subordinateHierarchy
-        title: Management Chain
-        levels:
-          - hotelManager
-          - departmentManager
-          - employeeId
+        title: Subordinate (Management Chain)
+        levels: [hotelManager, departmentManager, employeeId]
 
       - name: employeeRoleHierarchy
-        title: Employee Role & Experience
-        levels:
-          - employeeRole
-          - employeeWorkExperience
-          - employeeId
+        title: Employee Role
+        levels: [role, workExperience, employeeId]
 
       - name: employeeQualificationHierarchy
         title: Employee Qualification
-        levels:
-          - employeeEducation
-          - employeeAgeCategory
-          - employeeId
+        levels: [education, ageCategory, employeeId]
 
       - name: roomHierarchy
         title: Room
-        levels:
-          - apartmentType
-          - roomNumber
-          - roomId
+        levels: [apartmentType, roomNumber, roomId]
 
       - name: branchLocalizationHierarchy
         title: Branch Localization
-        levels:
-          - branchCity
-          - branchName
-          - branchId
+        levels: [city, branchName, branchId]
 
       - name: branchAgeHierarchy
         title: Branch Age
-        levels:
-          - branchOpeningCategory
-          - branchYearOpened
-          - branchName
-          - branchId
+        levels: [branchOpeningCategory, yearOpened, branchName, branchId]
 
       - name: requestTimeHierarchy
-        title: Request Time of Day
-        levels:
-          - requestTimeOfDay
-          - requestHour
+        title: Request Time
+        levels: [timeOfDay, hour]
 
       - name: requestDateHierarchy
         title: Request Date
-        levels:
-          - requestYear
-          - requestMonth
-          - requestDate
+        levels: [requestYear, requestMonth, requestDate]
 
       - name: requestDayOfWeekHierarchy
         title: Request Day of Week
-        levels:
-          - requestYear
-          - requestMonth
-          - requestDayOfWeek
-          - requestDate
+        levels: [requestYear, requestMonth, requestDayOfWeek, requestDate]
 
       - name: requestHolidayTimeHierarchy
         title: Request Holiday Time
-        levels:
-          - requestYear
-          - vacationRequestDay
-          - holidayRequestDay
-          - requestDate
+        levels: [requestYear, vacationRequestDay, holidayRequestDay, requestDate]
 
       - name: requestWorkingDateHierarchy
         title: Request Working Date
-        levels:
-          - requestYear
-          - requestMonth
-          - workingRequestDay
-          - requestDate
+        levels: [requestYear, requestMonth, workingRequestDay, requestDate]
 
       - name: resolutionDateHierarchy
         title: Resolution Date
-        levels:
-          - resolutionYear
-          - resolutionMonth
-          - resolutionDate
+        levels: [resolutionYear, resolutionMonth, resolutionDate]
 
       - name: resolutionDayOfWeekHierarchy
         title: Resolution Day of Week
-        levels:
-          - resolutionYear
-          - resolutionMonth
-          - resolutionDayOfWeek
-          - resolutionDate
+        levels: [resolutionYear, resolutionMonth, resolutionDayOfWeek, resolutionDate]
 
       - name: resolutionHolidayTimeHierarchy
         title: Resolution Holiday Time
-        levels:
-          - resolutionYear
-          - vacationResolutionDay
-          - holidayResolutionDay
-          - resolutionDate
+        levels: [resolutionYear, vacationResolutionDay, holidayResolutionDay, resolutionDate]
 
       - name: resolutionWorkingDateHierarchy
         title: Resolution Working Date
-        levels:
-          - resolutionYear
-          - resolutionMonth
-          - workingResolutionDay
-          - resolutionDate
+        levels: [resolutionYear, resolutionMonth, workingResolutionDay, resolutionDate]
 
-  # ============================================================================
-  # CUBE 3: StayProfile (Shared Conformed Dimension / Fanout-Safe Join Hub)
-  # ============================================================================
-  - name: StayProfile
-    sql_table: dbo.STAY_PROFILE
-    title: Stay Profile (Conformed Hub)
+  # ===========================================================================================================
+  # Recursive hierarchy: bridge (transitive closure) and the manager role of EMPLOYEE
+  # ===========================================================================================================
+  - name: EmployeeHierarchy
+    sql_table: dbo.BRIDGE_EMPLOYEE_HIERARCHY
+    title: Employee Hierarchy Bridge
     description: >
-      Conformed stay dimension bridging StayFact (1 stay) and GuestRequest (N requests).
-      Primary keys on StayFact and GuestRequest prevent measure fanout across multi-fact queries.
+      One row per directed path between a manager version and a subordinate employee version (depth 0 = the employee
+      itself). Used to roll requests up to every level of the recursive management hierarchy.
 
     joins:
-      - name: GuestRequest
-        relationship: one_to_many
-        sql: "{CUBE}.Id_StayProfile = {GuestRequest.idStayProfile}"
+      - name: Manager
+        relationship: many_to_one
+        sql: "{CUBE}.Id_Manager = {Manager.idManager}"
 
     dimensions:
-      - name: idStayProfile
-        sql: Id_StayProfile
-        type: number
-        primary_key: true
-        public: false
-        description: Surrogate primary key for StayProfile.
-
-      - name: stayId
-        sql: StayID
-        type: string
-        description: Operational stay business identifier.
-
-      - name: mealOffer
-        sql: MealOffer
-        type: string
-        description: Meal offer package.
-
-  # ============================================================================
-  # CUBE 4: EmployeeHierarchyBridge (Recursive Transitive Closure Cube)
-  # ============================================================================
-  - name: EmployeeHierarchyBridge
-    sql_table: dbo.BRIDGE_EMPLOYEE_HIERARCHY
-    title: Employee Recursive Hierarchy Bridge
-    description: >
-      Transitive closure bridge table built via recursive CTE, allowing rollup across
-      arbitrary reporting depths (self, direct report, indirect report).
-
-    dimensions:
-      - name: bridgeKey
+      - name: pathKey
         sql: "CONCAT(CAST({CUBE}.Id_Manager AS VARCHAR(11)), '_', CAST({CUBE}.Id_Employee AS VARCHAR(11)))"
         type: string
         primary_key: true
         public: false
-        description: Composite primary key for manager-subordinate closure pair.
-
-      - name: idManager
-        sql: Id_Manager
-        type: number
-        description: Superior employee surrogate key.
+        description: Composite key of the path (manager version, employee version).
 
       - name: idEmployee
         sql: Id_Employee
         type: number
-        description: Subordinate employee surrogate key.
+        public: false
+        description: Subordinate employee version key.
 
       - name: depthDistance
         sql: DepthDistance
         type: number
-        description: Hierarchy depth (0 = self, 1 = direct report, 2+ = indirect report).
-
-      - name: isBottomFlag
-        sql: IsBottomFlag
-        type: boolean
-        description: True if employee is a leaf node (no subordinates).
+        description: Distance between the manager and the employee (0 = self, 1 = direct subordinate, 2+ = indirect).
 
       - name: isTopFlag
-        sql: IsTopFlag
-        type: boolean
-        description: True if manager is a root node (Head Manager).
+        sql: "CAST({CUBE}.IsTopFlag AS INT)"
+        type: number
+        description: 1 if the manager is the root of the hierarchy (Head Manager).
+
+      - name: isBottomFlag
+        sql: "CAST({CUBE}.IsBottomFlag AS INT)"
+        type: number
+        description: 1 if the employee is a leaf (has no subordinates).
+
+  - name: Manager
+    sql_table: dbo.EMPLOYEE
+    title: Manager (Hierarchy Ancestor)
+    description: EMPLOYEE dimension in the role of the ancestor reached through the hierarchy bridge.
+
+    dimensions:
+      - name: idManager
+        sql: Id_Employee
+        type: number
+        primary_key: true
+        public: false
+        description: Employee version key of the manager.
+
+      - name: managerEmployeeId
+        sql: EmployeeID
+        type: string
+        description: Business key of the manager.
+
+      - name: managerName
+        sql: NameAndSurname
+        type: string
+        description: Name and surname of the manager.
+
+      - name: managerRole
+        sql: "{CUBE}.[Role]"
+        type: string
+        description: Role of the manager.
