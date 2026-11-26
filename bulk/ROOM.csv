@@ -1,0 +1,6 @@
+Id_Room,RoomID,RoomNumber,ApartmentType
+1,RM-101,101,Standard
+2,RM-102,205,Deluxe
+3,RM-103,301,Superior
+4,RM-201,104,Standard
+5,RM-301,402,Superior

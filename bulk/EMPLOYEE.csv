@@ -1,0 +1,7 @@
+Id_Employee,EmployeeID,FirstName,LastName,NameAndSurname,Role,Education,DateOfAcceptance,WorkExperience,DateOfBirth,AgeCategory,IsCurrent,ValidFrom,ValidTo
+1,EMP-0000001,Adam,Mickiewicz,Adam Mickiewicz,Head Manager,Second degree,2015-03-01,more than five years,1975-06-10,from 50 to 60,1,2015-03-01,2026-12-31
+2,EMP-0000002,Ewa,Kaminska,Ewa Kaminska,Receptionist,First degree,2020-05-15,more than five years,1990-11-20,from 30 to 40,1,2020-05-15,2026-12-31
+3,EMP-0000003,Tomasz,Lewandowski,Tomasz Lewandowski,Technician,Graduate,2023-08-01,between one and five years,1995-02-14,from 30 to 40,1,2023-08-01,2026-12-31
+4,EMP-0000004,Katarzyna,Wojcik,Katarzyna Wojcik,Receptionist,First degree,2025-11-01,up to one year,2001-03-30,from 18 to 30,1,2025-11-01,2026-12-31
+5,EMP-0000005,Marek,Kowalczyk,Marek Kowalczyk,Housekeeper,Middle school,2024-02-10,between one and five years,1988-12-05,from 30 to 40,1,2024-02-10,2026-12-31
+6,EMP-0000006,Zofia,Dabrowska,Zofia Dabrowska,Head Manager,Second degree,2019-01-10,more than five years,1980-08-19,from 40 to 50,1,2019-01-10,2026-12-31
