@@ -1,0 +1,2 @@
+# sample data for BULK INSERT: keep the exact bytes (CRLF) on every machine
+bulk/*.csv -text

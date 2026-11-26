@@ -6,6 +6,9 @@ Id_Date,Date,Year,Month,MonthNo,DayOfWeek,DayOfWeekNo,WorkingDay,Vacation,Holida
 20260504,2026-05-04,2026,May,5,Monday,1,working day,non-holiday,None
 20260505,2026-05-05,2026,May,5,Tuesday,2,working day,non-holiday,None
 20260610,2026-06-10,2026,June,6,Wednesday,3,working day,non-holiday,None
+20260611,2026-06-11,2026,June,6,Thursday,4,working day,non-holiday,None
+20260612,2026-06-12,2026,June,6,Friday,5,working day,non-holiday,None
 20260614,2026-06-14,2026,June,6,Sunday,7,weekend,non-holiday,None
 20260615,2026-06-15,2026,June,6,Monday,1,working day,non-holiday,None
+20260616,2026-06-16,2026,June,6,Tuesday,2,working day,non-holiday,None
 20260618,2026-06-18,2026,June,6,Thursday,4,working day,non-holiday,None

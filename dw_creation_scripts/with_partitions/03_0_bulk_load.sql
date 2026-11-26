@@ -1,8 +1,9 @@
 USE MarbleGuestRequestDW;
 GO
 
--- Update $(BulkPath) to the absolute path of your /bulk directory when running via sqlcmd -v BulkPath="..."
-:setvar BulkPath "/var/opt/mssql/bulk"
+-- Sample data (for validation only) from the repository folder bulk/, mounted in the container mssql-db at /dw_data/bulk
+-- (docker-compose.yml). The CSV files have CRLF line ends (kept by .gitattributes); in BULK INSERT ROWTERMINATOR = '\n' means CRLF.
+:setvar BulkPath "/dw_data/bulk"
 
 BULK INSERT dbo.HOTEL_BRANCH
 FROM '$(BulkPath)/HOTEL_BRANCH.csv'
