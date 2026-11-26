@@ -1,0 +1,31 @@
+{
+  "query": {
+    "measures": [
+      "StayFact.averageOverallRating",
+      "StayFact.previousMonthAverageOverallRating",
+      "StayFact.overallSatisfactionDeltaMoM",
+      "StayFact.overallSatisfactionTargetMet"
+    ],
+    "timeDimensions": [
+      {
+        "dimension": "StayFact.checkoutDate",
+        "granularity": "month",
+        "dateRange": [
+          "2026-05-01",
+          "2026-06-30"
+        ]
+      }
+    ]
+  },
+  "rows": [
+    {
+      "StayFact.checkoutDate.month": "2026-06-01T00:00:00.000",
+      "StayFact.averageOverallRating": "7.5",
+      "StayFact.previousMonthAverageOverallRating": "8",
+      "StayFact.overallSatisfactionDeltaMoM": "-0.5",
+      "StayFact.overallSatisfactionTargetMet": "0",
+      "StayFact.checkoutDate": "2026-06-01T00:00:00.000"
+    }
+  ],
+  "sql": "WITH\ncte_0 AS (SELECT TOP 10000\n      dateadd(month, DATEDIFF(month, 0, CAST(SWITCHOFFSET(TODATETIMEOFFSET((DATEADD(month, 1, CAST(\"stay_fact\".CheckoutDate AS DATETIME2))), '+00:00'), '+00:00') AS DATETIME2)), 0) \"stay_fact__checkout_date_month\", avg(1.0 * \"stay_fact\".OverallRating) \"stay_fact__average_overall_rating\"\n    FROM\n      dbo.FlatTableStay AS \"stay_fact\"  WHERE ((DATEADD(month, 1, CAST(\"stay_fact\".CheckoutDate AS DATETIME2))) >= CAST(@_1 AS DATETIMEOFFSET) AND (DATEADD(month, 1, CAST(\"stay_fact\".CheckoutDate AS DATETIME2))) <= CAST(@_2 AS DATETIMEOFFSET)) GROUP BY dateadd(month, DATEDIFF(month, 0, CAST(SWITCHOFFSET(TODATETIMEOFFSET((DATEADD(month, 1, CAST(\"stay_fact\".CheckoutDate AS DATETIME2))), '+00:00'), '+00:00') AS DATETIME2)), 0) ORDER BY 1 ASC),\ncte_1 AS (SELECT TOP 10000\n      \"stay_fact__checkout_date_month\" \"stay_fact__checkout_date_month\", \"stay_fact__average_overall_rating\" \"stay_fact__previous_month_average_overall_rating\"\n    FROM\n      (SELECT  TOP 10000q_0.\"stay_fact__checkout_date_month\", \"stay_fact__average_overall_rating\" \"stay_fact__average_overall_rating\" FROM cte_0 AS q_0  ORDER BY 1 ASC) AS cte_1_join ),\ncte_2 AS (SELECT TOP 10000\n      dateadd(month, DATEDIFF(month, 0, CAST(SWITCHOFFSET(TODATETIMEOFFSET(CAST(\"stay_fact\".CheckoutDate AS DATETIME2), '+00:00'), '+00:00') AS DATETIME2)), 0) \"stay_fact__checkout_date_month\", avg(1.0 * \"stay_fact\".OverallRating) \"stay_fact__average_overall_rating\"\n    FROM\n      dbo.FlatTableStay AS \"stay_fact\"  WHERE (CAST(\"stay_fact\".CheckoutDate AS DATETIME2) >= CAST(@_3 AS DATETIMEOFFSET) AND CAST(\"stay_fact\".CheckoutDate AS DATETIME2) <= CAST(@_4 AS DATETIMEOFFSET)) GROUP BY dateadd(month, DATEDIFF(month, 0, CAST(SWITCHOFFSET(TODATETIMEOFFSET(CAST(\"stay_fact\".CheckoutDate AS DATETIME2), '+00:00'), '+00:00') AS DATETIME2)), 0) ORDER BY 1 ASC),\ncte_3 AS (SELECT TOP 10000\n      \"stay_fact__checkout_date_month\" \"stay_fact__checkout_date_month\", \"stay_fact__average_overall_rating\" - \"stay_fact__previous_month_average_overall_rating\" \"stay_fact__overall_satisfaction_delta_mo_m\"\n    FROM\n      (SELECT  TOP 10000q_0.\"stay_fact__checkout_date_month\", \"stay_fact__average_overall_rating\" \"stay_fact__average_overall_rating\", \"stay_fact__previous_month_average_overall_rating\" \"stay_fact__previous_month_average_overall_rating\" FROM cte_2 AS q_0 INNER JOIN cte_1 AS q_1 ON (q_0.\"stay_fact__checkout_date_month\" = q_1.\"stay_fact__checkout_date_month\" OR (q_0.\"stay_fact__checkout_date_month\" IS NULL AND q_1.\"stay_fact__checkout_date_month\" IS NULL)) ORDER BY 1 ASC) AS cte_3_join ),\ncte_4 AS (SELECT TOP 10000\n      \"stay_fact__checkout_date_month\" \"stay_fact__checkout_date_month\", CASE WHEN \"stay_fact__overall_satisfaction_delta_mo_m\" IS NULL THEN NULL WHEN \"stay_fact__overall_satisfaction_delta_mo_m\" >= 0.1 THEN 1 ELSE 0 END \"stay_fact__overall_satisfaction_target_met\"\n    FROM\n      (SELECT  TOP 10000q_0.\"stay_fact__checkout_date_month\", \"stay_fact__overall_satisfaction_delta_mo_m\" \"stay_fact__overall_satisfaction_delta_mo_m\" FROM cte_3 AS q_0  ORDER BY 1 ASC) AS cte_4_join )\nSELECT  TOP 10000q_0.\"stay_fact__checkout_date_month\", \"stay_fact__average_overall_rating\" \"stay_fact__average_overall_rating\", \"stay_fact__previous_month_average_overall_rating\" \"stay_fact__previous_month_average_overall_rating\", \"stay_fact__overall_satisfaction_delta_mo_m\" \"stay_fact__overall_satisfaction_delta_mo_m\", \"stay_fact__overall_satisfaction_target_met\" \"stay_fact__overall_satisfaction_target_met\" FROM (SELECT dateadd(month, DATEDIFF(month, 0, CAST(SWITCHOFFSET(TODATETIMEOFFSET(CAST(\"main__stay_fact\".CheckoutDate AS DATETIME2), '+00:00'), '+00:00') AS DATETIME2)), 0) \"stay_fact__checkout_date_month\", avg(1.0 * \"main__stay_fact\".OverallRating) \"stay_fact__average_overall_rating\" FROM dbo.FlatTableStay AS \"main__stay_fact\"  WHERE (CAST(\"main__stay_fact\".CheckoutDate AS DATETIME2) >= CAST(@_5 AS DATETIMEOFFSET) AND CAST(\"main__stay_fact\".CheckoutDate AS DATETIME2) <= CAST(@_6 AS DATETIMEOFFSET)) GROUP BY dateadd(month, DATEDIFF(month, 0, CAST(SWITCHOFFSET(TODATETIMEOFFSET(CAST(\"main__stay_fact\".CheckoutDate AS DATETIME2), '+00:00'), '+00:00') AS DATETIME2)), 0)) AS q_0 INNER JOIN (SELECT * FROM cte_1) AS q_1 ON (q_0.\"stay_fact__checkout_date_month\" = q_1.\"stay_fact__checkout_date_month\" OR (q_0.\"stay_fact__checkout_date_month\" IS NULL AND q_1.\"stay_fact__checkout_date_month\" IS NULL))\nINNER JOIN (SELECT * FROM cte_3) AS q_2 ON (q_1.\"stay_fact__checkout_date_month\" = q_2.\"stay_fact__checkout_date_month\" OR (q_1.\"stay_fact__checkout_date_month\" IS NULL AND q_2.\"stay_fact__checkout_date_month\" IS NULL))\nINNER JOIN (SELECT * FROM cte_4) AS q_3 ON (q_2.\"stay_fact__checkout_date_month\" = q_3.\"stay_fact__checkout_date_month\" OR (q_2.\"stay_fact__checkout_date_month\" IS NULL AND q_3.\"stay_fact__checkout_date_month\" IS NULL)) ORDER BY 1 ASC"
+}

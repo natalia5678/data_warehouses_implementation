@@ -1,0 +1,18 @@
+{
+  "measures": [
+    "GuestRequest.averageResponseTimeMinutes",
+    "GuestRequest.previousMonthAverageResponseTime",
+    "GuestRequest.responseTimeImprovementMoM",
+    "GuestRequest.responseTimeTargetMet"
+  ],
+  "timeDimensions": [
+    {
+      "dimension": "GuestRequest.requestDate",
+      "granularity": "month",
+      "dateRange": [
+        "2026-05-01",
+        "2026-06-30"
+      ]
+    }
+  ]
+}

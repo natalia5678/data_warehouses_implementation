@@ -1,0 +1,29 @@
+{
+  "query": {
+    "measures": [
+      "GuestRequest.requestCount"
+    ],
+    "dimensions": [
+      "GuestRequest.workingRequestDay"
+    ],
+    "timeDimensions": [
+      {
+        "dimension": "GuestRequest.requestDate",
+        "dateRange": [
+          "2026-06-01",
+          "2026-06-30"
+        ]
+      }
+    ],
+    "order": {
+      "GuestRequest.workingRequestDay": "asc"
+    }
+  },
+  "rows": [
+    {
+      "GuestRequest.workingRequestDay": "working day",
+      "GuestRequest.requestCount": "3"
+    }
+  ],
+  "sql": "SELECT TOP 10000\n      \"guest_request\".WorkingRequestDay \"guest_request__working_request_day\", count(\"guest_request\".Id_Request) \"guest_request__request_count\"\n    FROM\n      dbo.FlatTableRequest AS \"guest_request\"  WHERE (CAST(\"guest_request\".RequestDate AS DATETIME2) >= CAST(@_1 AS DATETIMEOFFSET) AND CAST(\"guest_request\".RequestDate AS DATETIME2) <= CAST(@_2 AS DATETIMEOFFSET)) GROUP BY \"guest_request\".WorkingRequestDay ORDER BY 1 ASC"
+}

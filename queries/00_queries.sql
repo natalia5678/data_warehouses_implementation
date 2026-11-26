@@ -130,7 +130,7 @@ WITH StayRoleDedup AS (
     SELECT DISTINCT
         sf.Id_Stay,
         sf.StaffRating,
-        gr.Role
+        e.Role
     FROM dbo.STAY_FACT sf
     JOIN dbo.GUEST_REQUEST gr
         ON sf.Id_StayProfile = gr.Id_StayProfile

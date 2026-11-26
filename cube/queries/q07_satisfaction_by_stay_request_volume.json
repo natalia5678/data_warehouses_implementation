@@ -1,0 +1,14 @@
+{
+  "measures": [
+    "StayFact.averageOverallRating",
+    "StayFact.averageStaffRating",
+    "StayFact.averageResponseRating",
+    "StayFact.stayCount"
+  ],
+  "dimensions": [
+    "StayFact.stayRequestVolumeCategory"
+  ],
+  "order": {
+    "StayFact.stayRequestVolumeCategory": "asc"
+  }
+}

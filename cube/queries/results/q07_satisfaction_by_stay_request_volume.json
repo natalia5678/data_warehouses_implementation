@@ -1,0 +1,40 @@
+{
+  "query": {
+    "measures": [
+      "StayFact.averageOverallRating",
+      "StayFact.averageStaffRating",
+      "StayFact.averageResponseRating",
+      "StayFact.stayCount"
+    ],
+    "dimensions": [
+      "StayFact.stayRequestVolumeCategory"
+    ],
+    "order": {
+      "StayFact.stayRequestVolumeCategory": "asc"
+    }
+  },
+  "rows": [
+    {
+      "StayFact.stayRequestVolumeCategory": "1-3 Requests",
+      "StayFact.averageOverallRating": "8",
+      "StayFact.averageStaffRating": "8.333333",
+      "StayFact.averageResponseRating": "7.666666",
+      "StayFact.stayCount": "3"
+    },
+    {
+      "StayFact.stayRequestVolumeCategory": "More than 3 Requests",
+      "StayFact.averageOverallRating": "8",
+      "StayFact.averageStaffRating": "9",
+      "StayFact.averageResponseRating": "8",
+      "StayFact.stayCount": "1"
+    },
+    {
+      "StayFact.stayRequestVolumeCategory": "No Requests",
+      "StayFact.averageOverallRating": "7",
+      "StayFact.averageStaffRating": "8",
+      "StayFact.averageResponseRating": "8",
+      "StayFact.stayCount": "1"
+    }
+  ],
+  "sql": "SELECT TOP 10000\n      \"stay_fact\".StayRequestVolumeCategory \"stay_fact__stay_request_volume_category\", avg(1.0 * \"stay_fact\".OverallRating) \"stay_fact__average_overall_rating\", avg(1.0 * \"stay_fact\".StaffRating) \"stay_fact__average_staff_rating\", avg(1.0 * \"stay_fact\".ResponseRating) \"stay_fact__average_response_rating\", count(\"stay_fact\".Id_Stay) \"stay_fact__stay_count\"\n    FROM\n      dbo.FlatTableStay AS \"stay_fact\"  GROUP BY \"stay_fact\".StayRequestVolumeCategory ORDER BY 1 ASC"
+}

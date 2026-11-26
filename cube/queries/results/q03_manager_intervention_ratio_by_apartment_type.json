@@ -1,0 +1,36 @@
+{
+  "query": {
+    "measures": [
+      "GuestRequest.managerInterventionRatio",
+      "GuestRequest.managerInterventionsCount",
+      "GuestRequest.requestCount"
+    ],
+    "dimensions": [
+      "GuestRequest.apartmentType"
+    ],
+    "order": {
+      "GuestRequest.apartmentType": "asc"
+    }
+  },
+  "rows": [
+    {
+      "GuestRequest.apartmentType": "Deluxe",
+      "GuestRequest.managerInterventionRatio": "100",
+      "GuestRequest.managerInterventionsCount": "2",
+      "GuestRequest.requestCount": "2"
+    },
+    {
+      "GuestRequest.apartmentType": "Standard",
+      "GuestRequest.managerInterventionRatio": "0",
+      "GuestRequest.managerInterventionsCount": "0",
+      "GuestRequest.requestCount": "1"
+    },
+    {
+      "GuestRequest.apartmentType": "Superior",
+      "GuestRequest.managerInterventionRatio": "20",
+      "GuestRequest.managerInterventionsCount": "1",
+      "GuestRequest.requestCount": "5"
+    }
+  ],
+  "sql": "SELECT TOP 10000\n      \"guest_request\".ApartmentType \"guest_request__apartment_type\", 100.0 * sum(\"guest_request\".ManagerInterventionCount) / NULLIF(count(\"guest_request\".Id_Request), 0) \"guest_request__manager_intervention_ratio\", sum(\"guest_request\".ManagerInterventionCount) \"guest_request__manager_interventions_count\", count(\"guest_request\".Id_Request) \"guest_request__request_count\"\n    FROM\n      dbo.FlatTableRequest AS \"guest_request\"  GROUP BY \"guest_request\".ApartmentType ORDER BY 1 ASC"
+}

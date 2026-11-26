@@ -1,0 +1,48 @@
+{
+  "query": {
+    "measures": [
+      "StayFact.complaintPercentage",
+      "StayFact.totalComplaintsCount",
+      "StayFact.totalRequestsCount"
+    ],
+    "dimensions": [
+      "StayFact.branchOpeningCategory",
+      "StayFact.branchYearOpened",
+      "StayFact.branchCity",
+      "StayFact.branchName"
+    ],
+    "order": {
+      "StayFact.branchYearOpened": "asc"
+    }
+  },
+  "rows": [
+    {
+      "StayFact.branchOpeningCategory": "Legacy (+15 years)",
+      "StayFact.branchYearOpened": "2005",
+      "StayFact.branchCity": "Warsaw",
+      "StayFact.branchName": "Marble Grand Warsaw",
+      "StayFact.complaintPercentage": "42.857142857142",
+      "StayFact.totalComplaintsCount": "3",
+      "StayFact.totalRequestsCount": "7"
+    },
+    {
+      "StayFact.branchOpeningCategory": "Modern (5-15 years)",
+      "StayFact.branchYearOpened": "2018",
+      "StayFact.branchCity": "Gdansk",
+      "StayFact.branchName": "Marble Seaside Gdansk",
+      "StayFact.complaintPercentage": null,
+      "StayFact.totalComplaintsCount": "0",
+      "StayFact.totalRequestsCount": "0"
+    },
+    {
+      "StayFact.branchOpeningCategory": "New (up to 5 years)",
+      "StayFact.branchYearOpened": "2023",
+      "StayFact.branchCity": "Krakow",
+      "StayFact.branchName": "Marble Wawel Krakow",
+      "StayFact.complaintPercentage": "0",
+      "StayFact.totalComplaintsCount": "0",
+      "StayFact.totalRequestsCount": "1"
+    }
+  ],
+  "sql": "SELECT TOP 10000\n      \"stay_fact\".BranchOpeningCategory \"stay_fact__branch_opening_category\", \"stay_fact\".YearOpened \"stay_fact__branch_year_opened\", \"stay_fact\".City \"stay_fact__branch_city\", \"stay_fact\".BranchName \"stay_fact__branch_name\", 100.0 * sum(\"stay_fact\".TotalComplaintsCount) / NULLIF(sum(\"stay_fact\".TotalRequestsCount), 0) \"stay_fact__complaint_percentage\", sum(\"stay_fact\".TotalComplaintsCount) \"stay_fact__total_complaints_count\", sum(\"stay_fact\".TotalRequestsCount) \"stay_fact__total_requests_count\"\n    FROM\n      dbo.FlatTableStay AS \"stay_fact\"  GROUP BY \"stay_fact\".BranchOpeningCategory, \"stay_fact\".YearOpened, \"stay_fact\".City, \"stay_fact\".BranchName ORDER BY 2 ASC"
+}

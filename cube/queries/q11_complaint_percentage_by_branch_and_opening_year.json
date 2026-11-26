@@ -1,0 +1,16 @@
+{
+  "measures": [
+    "StayFact.complaintPercentage",
+    "StayFact.totalComplaintsCount",
+    "StayFact.totalRequestsCount"
+  ],
+  "dimensions": [
+    "StayFact.branchOpeningCategory",
+    "StayFact.branchYearOpened",
+    "StayFact.branchCity",
+    "StayFact.branchName"
+  ],
+  "order": {
+    "StayFact.branchYearOpened": "asc"
+  }
+}

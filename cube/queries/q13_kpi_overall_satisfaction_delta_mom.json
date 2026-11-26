@@ -1,0 +1,18 @@
+{
+  "measures": [
+    "StayFact.averageOverallRating",
+    "StayFact.previousMonthAverageOverallRating",
+    "StayFact.overallSatisfactionDeltaMoM",
+    "StayFact.overallSatisfactionTargetMet"
+  ],
+  "timeDimensions": [
+    {
+      "dimension": "StayFact.checkoutDate",
+      "granularity": "month",
+      "dateRange": [
+        "2026-05-01",
+        "2026-06-30"
+      ]
+    }
+  ]
+}

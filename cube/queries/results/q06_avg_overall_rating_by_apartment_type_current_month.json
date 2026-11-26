@@ -1,0 +1,36 @@
+{
+  "query": {
+    "measures": [
+      "StayFact.averageOverallRating",
+      "StayFact.stayCount"
+    ],
+    "dimensions": [
+      "StayFact.apartmentType"
+    ],
+    "timeDimensions": [
+      {
+        "dimension": "StayFact.checkoutDate",
+        "dateRange": [
+          "2026-06-01",
+          "2026-06-30"
+        ]
+      }
+    ],
+    "order": {
+      "StayFact.apartmentType": "asc"
+    }
+  },
+  "rows": [
+    {
+      "StayFact.apartmentType": "Deluxe",
+      "StayFact.averageOverallRating": "5",
+      "StayFact.stayCount": "1"
+    },
+    {
+      "StayFact.apartmentType": "Superior",
+      "StayFact.averageOverallRating": "10",
+      "StayFact.stayCount": "1"
+    }
+  ],
+  "sql": "SELECT TOP 10000\n      \"stay_fact\".ApartmentType \"stay_fact__apartment_type\", avg(1.0 * \"stay_fact\".OverallRating) \"stay_fact__average_overall_rating\", count(\"stay_fact\".Id_Stay) \"stay_fact__stay_count\"\n    FROM\n      dbo.FlatTableStay AS \"stay_fact\"  WHERE (CAST(\"stay_fact\".CheckoutDate AS DATETIME2) >= CAST(@_1 AS DATETIMEOFFSET) AND CAST(\"stay_fact\".CheckoutDate AS DATETIME2) <= CAST(@_2 AS DATETIMEOFFSET)) GROUP BY \"stay_fact\".ApartmentType ORDER BY 1 ASC"
+}

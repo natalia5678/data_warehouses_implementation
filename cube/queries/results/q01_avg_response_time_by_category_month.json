@@ -1,0 +1,84 @@
+{
+  "query": {
+    "measures": [
+      "GuestRequest.averageResponseTimeMinutes",
+      "GuestRequest.requestCount"
+    ],
+    "dimensions": [
+      "GuestRequest.category"
+    ],
+    "timeDimensions": [
+      {
+        "dimension": "GuestRequest.requestDate",
+        "granularity": "month",
+        "dateRange": [
+          "2026-05-01",
+          "2026-06-30"
+        ]
+      }
+    ],
+    "order": {
+      "GuestRequest.category": "asc",
+      "GuestRequest.requestDate": "asc"
+    }
+  },
+  "rows": [
+    {
+      "GuestRequest.category": "bad service complaint",
+      "GuestRequest.requestDate.month": "2026-06-01T00:00:00.000",
+      "GuestRequest.averageResponseTimeMinutes": "60",
+      "GuestRequest.requestCount": "1",
+      "GuestRequest.requestDate": "2026-06-01T00:00:00.000"
+    },
+    {
+      "GuestRequest.category": "equipment issue",
+      "GuestRequest.requestDate.month": "2026-05-01T00:00:00.000",
+      "GuestRequest.averageResponseTimeMinutes": "55",
+      "GuestRequest.requestCount": "1",
+      "GuestRequest.requestDate": "2026-05-01T00:00:00.000"
+    },
+    {
+      "GuestRequest.category": "extra pillows",
+      "GuestRequest.requestDate.month": "2026-05-01T00:00:00.000",
+      "GuestRequest.averageResponseTimeMinutes": "15",
+      "GuestRequest.requestCount": "1",
+      "GuestRequest.requestDate": "2026-05-01T00:00:00.000"
+    },
+    {
+      "GuestRequest.category": "loud neighbor complaint",
+      "GuestRequest.requestDate.month": "2026-06-01T00:00:00.000",
+      "GuestRequest.averageResponseTimeMinutes": "45",
+      "GuestRequest.requestCount": "1",
+      "GuestRequest.requestDate": "2026-06-01T00:00:00.000"
+    },
+    {
+      "GuestRequest.category": "ordering room service",
+      "GuestRequest.requestDate.month": "2026-05-01T00:00:00.000",
+      "GuestRequest.averageResponseTimeMinutes": "25",
+      "GuestRequest.requestCount": "1",
+      "GuestRequest.requestDate": "2026-05-01T00:00:00.000"
+    },
+    {
+      "GuestRequest.category": "ordering room service",
+      "GuestRequest.requestDate.month": "2026-06-01T00:00:00.000",
+      "GuestRequest.averageResponseTimeMinutes": "18",
+      "GuestRequest.requestCount": "1",
+      "GuestRequest.requestDate": "2026-06-01T00:00:00.000"
+    },
+    {
+      "GuestRequest.category": "towel exchange",
+      "GuestRequest.requestDate.month": "2026-05-01T00:00:00.000",
+      "GuestRequest.averageResponseTimeMinutes": "12",
+      "GuestRequest.requestCount": "1",
+      "GuestRequest.requestDate": "2026-05-01T00:00:00.000"
+    },
+    {
+      "GuestRequest.category": "transportation request",
+      "GuestRequest.requestDate.month": "2026-05-01T00:00:00.000",
+      "GuestRequest.averageResponseTimeMinutes": "20",
+      "GuestRequest.requestCount": "1",
+      "GuestRequest.requestDate": "2026-05-01T00:00:00.000"
+    }
+  ],
+  "sql": "SELECT TOP 10000\n      \"guest_request\".Category \"guest_request__category\", dateadd(month, DATEDIFF(month, 0, CAST(SWITCHOFFSET(TODATETIMEOFFSET(CAST(\"guest_request\".RequestDate AS DATETIME2), '+00:00'), '+00:00') AS DATETIME2)), 0) \"guest_request__request_date_month\", avg(1.0 * \"guest_request\".ResponseTimeMinutes) \"guest_request__average_response_time_minutes\", count(\"guest_request\".Id_Request) \"guest_request__request_count\"\n    FROM\n      dbo.FlatTableRequest AS \"guest_request\"  WHERE (CAST(\"guest_request\".RequestDate AS DATETIME2) >= CAST(@_1 AS DATETIMEOFFSET) AND CAST(\"guest_request\".RequestDate AS DATETIME2) <= CAST(@_2 AS DATETIMEOFFSET)) GROUP BY \"guest_request\".Category, dateadd(month, DATEDIFF(month, 0, CAST(SWITCHOFFSET(TODATETIMEOFFSET(CAST(\"guest_request\".RequestDate AS DATETIME2), '+00:00'), '+00:00') AS DATETIME2)), 0) ORDER BY 1 ASC, 2 ASC"
+}
