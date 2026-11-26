@@ -1,0 +1,42 @@
+{
+  "query": {
+    "measures": [
+      "StayFact.averageStaffRating",
+      "StayFact.stayCount"
+    ],
+    "dimensions": [
+      "GuestRequest.employeeRole"
+    ],
+    "order": {
+      "GuestRequest.employeeRole": "asc"
+    }
+  },
+  "rows": [
+    {
+      "GuestRequest.employeeRole": null,
+      "StayFact.averageStaffRating": "8",
+      "StayFact.stayCount": "1"
+    },
+    {
+      "GuestRequest.employeeRole": "Head Manager",
+      "StayFact.averageStaffRating": "8",
+      "StayFact.stayCount": "2"
+    },
+    {
+      "GuestRequest.employeeRole": "Housekeeper",
+      "StayFact.averageStaffRating": "9",
+      "StayFact.stayCount": "2"
+    },
+    {
+      "GuestRequest.employeeRole": "Receptionist",
+      "StayFact.averageStaffRating": "7.5",
+      "StayFact.stayCount": "2"
+    },
+    {
+      "GuestRequest.employeeRole": "Technician",
+      "StayFact.averageStaffRating": "9",
+      "StayFact.stayCount": "1"
+    }
+  ],
+  "sql": "SELECT  TOP 10000q_0.\"guest_request__employee_role\", \"stay_fact__average_staff_rating\" \"stay_fact__average_staff_rating\", \"stay_fact__stay_count\" \"stay_fact__stay_count\" FROM (SELECT \"keys\".\"guest_request__employee_role\", avg(1.0 * \"stay_fact_key__stay_fact\".StaffRating) \"stay_fact__average_staff_rating\", count(distinct \"stay_fact_key__stay_fact\".Id_Stay) \"stay_fact__stay_count\" FROM (SELECT DISTINCT \"stay_fact_key__guest_request\".Role \"guest_request__employee_role\", \"stay_fact_key__stay_fact\".Id_Stay \"stay_fact__fact_key\" FROM dbo.FlatTableStay AS \"stay_fact_key__stay_fact\"\nLEFT JOIN dbo.STAY_PROFILE AS \"stay_fact_key__stay_profile\" ON \"stay_fact_key__stay_fact\".Id_StayProfile = \"stay_fact_key__stay_profile\".Id_StayProfile\nLEFT JOIN dbo.FlatTableRequest AS \"stay_fact_key__guest_request\" ON \"stay_fact_key__stay_profile\".Id_StayProfile = \"stay_fact_key__guest_request\".Id_StayProfile ) AS \"keys\"\nLEFT JOIN dbo.FlatTableStay AS \"stay_fact_key__stay_fact\" ON \"keys\".\"stay_fact__fact_key\" = \"stay_fact_key__stay_fact\".Id_Stay\n              GROUP BY \"keys\".\"guest_request__employee_role\") AS q_0  ORDER BY 1 ASC"
+}

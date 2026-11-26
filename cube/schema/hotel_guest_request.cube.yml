@@ -33,7 +33,8 @@ cubes:
         description: Total length of stay in days.
 
       - name: averageLengthOfStayDays
-        sql: LengthOfStayDays
+        # 1.0 * : the column is INT and AVG of an INT column in SQL Server returns an INT (8.33 -> 8)
+        sql: "1.0 * {CUBE}.LengthOfStayDays"
         type: avg
         format: number_2
         description: Average length of stay in days.
@@ -44,7 +45,8 @@ cubes:
         description: Total number of requests logged across stays.
 
       - name: averageRequestsPerStay
-        sql: TotalRequestsCount
+        # 1.0 * : the column is INT and AVG of an INT column in SQL Server returns an INT (8.33 -> 8)
+        sql: "1.0 * {CUBE}.TotalRequestsCount"
         type: avg
         format: number_2
         description: Average number of requests per stay.
@@ -55,7 +57,8 @@ cubes:
         description: Total number of complaint requests logged across stays.
 
       - name: averageComplaintsPerStay
-        sql: TotalComplaintsCount
+        # 1.0 * : the column is INT and AVG of an INT column in SQL Server returns an INT (8.33 -> 8)
+        sql: "1.0 * {CUBE}.TotalComplaintsCount"
         type: avg
         format: number_2
         description: Average number of complaints per stay.
@@ -67,19 +70,22 @@ cubes:
         description: Percentage of total requests that were complaints.
 
       - name: averageOverallRating
-        sql: OverallRating
+        # 1.0 * : the column is INT and AVG of an INT column in SQL Server returns an INT (8.33 -> 8)
+        sql: "1.0 * {CUBE}.OverallRating"
         type: avg
         format: number_2
         description: Average overall stay satisfaction rating (1-10 scale).
 
       - name: averageStaffRating
-        sql: StaffRating
+        # 1.0 * : the column is INT and AVG of an INT column in SQL Server returns an INT (8.33 -> 8)
+        sql: "1.0 * {CUBE}.StaffRating"
         type: avg
         format: number_2
         description: Average staff helpfulness rating (1-10 scale).
 
       - name: averageResponseRating
-        sql: ResponseRating
+        # 1.0 * : the column is INT and AVG of an INT column in SQL Server returns an INT (8.33 -> 8)
+        sql: "1.0 * {CUBE}.ResponseRating"
         type: avg
         format: number_2
         description: Average response time satisfaction rating (1-10 scale).
@@ -452,7 +458,8 @@ cubes:
         description: Total request resolution time in minutes.
 
       - name: averageResponseTimeMinutes
-        sql: ResponseTimeMinutes
+        # 1.0 * : the column is INT and AVG of an INT column in SQL Server returns an INT (8.33 -> 8)
+        sql: "1.0 * {CUBE}.ResponseTimeMinutes"
         type: avg
         format: number_2
         description: Average request resolution time in minutes.

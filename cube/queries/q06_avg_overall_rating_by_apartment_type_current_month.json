@@ -1,0 +1,21 @@
+{
+  "measures": [
+    "StayFact.averageOverallRating",
+    "StayFact.stayCount"
+  ],
+  "dimensions": [
+    "StayFact.apartmentType"
+  ],
+  "timeDimensions": [
+    {
+      "dimension": "StayFact.checkoutDate",
+      "dateRange": [
+        "2026-06-01",
+        "2026-06-30"
+      ]
+    }
+  ],
+  "order": {
+    "StayFact.apartmentType": "asc"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "query": {
+    "measures": [
+      "GuestRequest.averageResponseTimeMinutes"
+    ],
+    "dimensions": [
+      "GuestRequest.branchOpeningCategory",
+      "GuestRequest.branchYearOpened",
+      "GuestRequest.branchCity",
+      "GuestRequest.branchName"
+    ],
+    "timeDimensions": [
+      {
+        "dimension": "GuestRequest.requestDate",
+        "granularity": "month",
+        "dateRange": [
+          "2026-05-01",
+          "2026-06-30"
+        ]
+      }
+    ],
+    "order": {
+      "GuestRequest.branchYearOpened": "asc",
+      "GuestRequest.requestDate": "asc"
+    }
+  },
+  "rows": [
+    {
+      "GuestRequest.branchOpeningCategory": "Legacy (+15 years)",
+      "GuestRequest.branchYearOpened": "2005",
+      "GuestRequest.branchCity": "Warsaw",
+      "GuestRequest.branchName": "Marble Grand Warsaw",
+      "GuestRequest.requestDate.month": "2026-05-01T00:00:00.000",
+      "GuestRequest.averageResponseTimeMinutes": "25.4",
+      "GuestRequest.requestDate": "2026-05-01T00:00:00.000"
+    },
+    {
+      "GuestRequest.branchOpeningCategory": "Legacy (+15 years)",
+      "GuestRequest.branchYearOpened": "2005",
+      "GuestRequest.branchCity": "Warsaw",
+      "GuestRequest.branchName": "Marble Grand Warsaw",
+      "GuestRequest.requestDate.month": "2026-06-01T00:00:00.000",
+      "GuestRequest.averageResponseTimeMinutes": "52.5",
+      "GuestRequest.requestDate": "2026-06-01T00:00:00.000"
+    },
+    {
+      "GuestRequest.branchOpeningCategory": "New (up to 5 years)",
+      "GuestRequest.branchYearOpened": "2023",
+      "GuestRequest.branchCity": "Krakow",
+      "GuestRequest.branchName": "Marble Wawel Krakow",
+      "GuestRequest.requestDate.month": "2026-06-01T00:00:00.000",
+      "GuestRequest.averageResponseTimeMinutes": "18",
+      "GuestRequest.requestDate": "2026-06-01T00:00:00.000"
+    }
+  ],
+  "sql": "SELECT TOP 10000\n      \"guest_request\".BranchOpeningCategory \"guest_request__branch_opening_category\", \"guest_request\".YearOpened \"guest_request__branch_year_opened\", \"guest_request\".City \"guest_request__branch_city\", \"guest_request\".BranchName \"guest_request__branch_name\", dateadd(month, DATEDIFF(month, 0, CAST(SWITCHOFFSET(TODATETIMEOFFSET(CAST(\"guest_request\".RequestDate AS DATETIME2), '+00:00'), '+00:00') AS DATETIME2)), 0) \"guest_request__request_date_month\", avg(1.0 * \"guest_request\".ResponseTimeMinutes) \"guest_request__average_response_time_minutes\"\n    FROM\n      dbo.FlatTableRequest AS \"guest_request\"  WHERE (CAST(\"guest_request\".RequestDate AS DATETIME2) >= CAST(@_1 AS DATETIMEOFFSET) AND CAST(\"guest_request\".RequestDate AS DATETIME2) <= CAST(@_2 AS DATETIMEOFFSET)) GROUP BY \"guest_request\".BranchOpeningCategory, \"guest_request\".YearOpened, \"guest_request\".City, \"guest_request\".BranchName, dateadd(month, DATEDIFF(month, 0, CAST(SWITCHOFFSET(TODATETIMEOFFSET(CAST(\"guest_request\".RequestDate AS DATETIME2), '+00:00'), '+00:00') AS DATETIME2)), 0) ORDER BY 2 ASC, 5 ASC"
+}

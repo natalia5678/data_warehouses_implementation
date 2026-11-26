@@ -1,0 +1,14 @@
+{
+  "measures": [
+    "GuestRequest.averageResponseTimeMinutes",
+    "GuestRequest.requestCount"
+  ],
+  "dimensions": [
+    "GuestRequest.category",
+    "GuestRequest.employeeRole",
+    "GuestRequest.employeeWorkExperience"
+  ],
+  "order": {
+    "GuestRequest.category": "asc"
+  }
+}

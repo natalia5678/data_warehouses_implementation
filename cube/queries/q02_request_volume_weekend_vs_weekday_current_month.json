@@ -1,0 +1,20 @@
+{
+  "measures": [
+    "GuestRequest.requestCount"
+  ],
+  "dimensions": [
+    "GuestRequest.workingRequestDay"
+  ],
+  "timeDimensions": [
+    {
+      "dimension": "GuestRequest.requestDate",
+      "dateRange": [
+        "2026-06-01",
+        "2026-06-30"
+      ]
+    }
+  ],
+  "order": {
+    "GuestRequest.workingRequestDay": "asc"
+  }
+}

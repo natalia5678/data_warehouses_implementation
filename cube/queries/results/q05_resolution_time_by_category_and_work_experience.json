@@ -1,0 +1,75 @@
+{
+  "query": {
+    "measures": [
+      "GuestRequest.averageResponseTimeMinutes",
+      "GuestRequest.requestCount"
+    ],
+    "dimensions": [
+      "GuestRequest.category",
+      "GuestRequest.employeeRole",
+      "GuestRequest.employeeWorkExperience"
+    ],
+    "order": {
+      "GuestRequest.category": "asc"
+    }
+  },
+  "rows": [
+    {
+      "GuestRequest.category": "bad service complaint",
+      "GuestRequest.employeeRole": "Receptionist",
+      "GuestRequest.employeeWorkExperience": "more than five years",
+      "GuestRequest.averageResponseTimeMinutes": "60",
+      "GuestRequest.requestCount": "1"
+    },
+    {
+      "GuestRequest.category": "equipment issue",
+      "GuestRequest.employeeRole": "Technician",
+      "GuestRequest.employeeWorkExperience": "between one and five years",
+      "GuestRequest.averageResponseTimeMinutes": "55",
+      "GuestRequest.requestCount": "1"
+    },
+    {
+      "GuestRequest.category": "extra pillows",
+      "GuestRequest.employeeRole": "Housekeeper",
+      "GuestRequest.employeeWorkExperience": "between one and five years",
+      "GuestRequest.averageResponseTimeMinutes": "15",
+      "GuestRequest.requestCount": "1"
+    },
+    {
+      "GuestRequest.category": "loud neighbor complaint",
+      "GuestRequest.employeeRole": "Head Manager",
+      "GuestRequest.employeeWorkExperience": "more than five years",
+      "GuestRequest.averageResponseTimeMinutes": "45",
+      "GuestRequest.requestCount": "1"
+    },
+    {
+      "GuestRequest.category": "ordering room service",
+      "GuestRequest.employeeRole": "Head Manager",
+      "GuestRequest.employeeWorkExperience": "more than five years",
+      "GuestRequest.averageResponseTimeMinutes": "18",
+      "GuestRequest.requestCount": "1"
+    },
+    {
+      "GuestRequest.category": "ordering room service",
+      "GuestRequest.employeeRole": "Receptionist",
+      "GuestRequest.employeeWorkExperience": "up to one year",
+      "GuestRequest.averageResponseTimeMinutes": "25",
+      "GuestRequest.requestCount": "1"
+    },
+    {
+      "GuestRequest.category": "towel exchange",
+      "GuestRequest.employeeRole": "Housekeeper",
+      "GuestRequest.employeeWorkExperience": "between one and five years",
+      "GuestRequest.averageResponseTimeMinutes": "12",
+      "GuestRequest.requestCount": "1"
+    },
+    {
+      "GuestRequest.category": "transportation request",
+      "GuestRequest.employeeRole": "Receptionist",
+      "GuestRequest.employeeWorkExperience": "more than five years",
+      "GuestRequest.averageResponseTimeMinutes": "20",
+      "GuestRequest.requestCount": "1"
+    }
+  ],
+  "sql": "SELECT TOP 10000\n      \"guest_request\".Category \"guest_request__category\", \"guest_request\".Role \"guest_request__employee_role\", \"guest_request\".WorkExperience \"guest_request__employee_work_experience\", avg(1.0 * \"guest_request\".ResponseTimeMinutes) \"guest_request__average_response_time_minutes\", count(\"guest_request\".Id_Request) \"guest_request__request_count\"\n    FROM\n      dbo.FlatTableRequest AS \"guest_request\"  GROUP BY \"guest_request\".Category, \"guest_request\".Role, \"guest_request\".WorkExperience ORDER BY 1 ASC"
+}

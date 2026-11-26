@@ -1,0 +1,12 @@
+{
+  "measures": [
+    "StayFact.averageStaffRating",
+    "StayFact.stayCount"
+  ],
+  "dimensions": [
+    "GuestRequest.employeeRole"
+  ],
+  "order": {
+    "GuestRequest.employeeRole": "asc"
+  }
+}

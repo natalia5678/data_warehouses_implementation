@@ -1,0 +1,37 @@
+{
+  "query": {
+    "measures": [
+      "StayFact.averageOverallRating",
+      "StayFact.stayCount"
+    ],
+    "dimensions": [
+      "StayFact.mealOffer"
+    ],
+    "order": {
+      "StayFact.mealOffer": "asc"
+    }
+  },
+  "rows": [
+    {
+      "StayFact.mealOffer": "Breakfast and Supper",
+      "StayFact.averageOverallRating": "9",
+      "StayFact.stayCount": "2"
+    },
+    {
+      "StayFact.mealOffer": "Breakfast Only",
+      "StayFact.averageOverallRating": "9",
+      "StayFact.stayCount": "1"
+    },
+    {
+      "StayFact.mealOffer": "None",
+      "StayFact.averageOverallRating": "7",
+      "StayFact.stayCount": "1"
+    },
+    {
+      "StayFact.mealOffer": "Supper Only",
+      "StayFact.averageOverallRating": "5",
+      "StayFact.stayCount": "1"
+    }
+  ],
+  "sql": "SELECT TOP 10000\n      \"stay_fact\".MealOffer \"stay_fact__meal_offer\", avg(1.0 * \"stay_fact\".OverallRating) \"stay_fact__average_overall_rating\", count(\"stay_fact\".Id_Stay) \"stay_fact__stay_count\"\n    FROM\n      dbo.FlatTableStay AS \"stay_fact\"  GROUP BY \"stay_fact\".MealOffer ORDER BY 1 ASC"
+}

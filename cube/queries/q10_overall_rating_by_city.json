@@ -1,0 +1,13 @@
+{
+  "measures": [
+    "StayFact.averageOverallRating",
+    "StayFact.stayCount"
+  ],
+  "dimensions": [
+    "StayFact.branchCity",
+    "StayFact.branchName"
+  ],
+  "order": {
+    "StayFact.branchCity": "asc"
+  }
+}
