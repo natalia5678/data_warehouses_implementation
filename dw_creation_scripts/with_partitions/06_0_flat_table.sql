@@ -1,7 +1,7 @@
 USE MarbleGuestRequestDW;
 GO
 
--- Materialized Partitioned Physical Flat Tables
+-- Materialized Partitioned Physical Flat Tables aligned on CheckoutDate / RequestDate
 IF OBJECT_ID(N'dbo.FLAT_TABLE_STAY', N'U') IS NOT NULL
     DROP TABLE dbo.FLAT_TABLE_STAY;
 
@@ -11,7 +11,7 @@ FROM dbo.FlatTableStay;
 
 CREATE CLUSTERED COLUMNSTORE INDEX CCI_FLAT_TABLE_STAY
     ON dbo.FLAT_TABLE_STAY
-    ON ps_DateKeyMonthly (Id_CheckoutDate);
+    ON PS_HOTEL_DATE_Monthly (CheckoutDate);
 GO
 
 IF OBJECT_ID(N'dbo.FLAT_TABLE_REQUEST', N'U') IS NOT NULL
@@ -23,5 +23,5 @@ FROM dbo.FlatTableRequest;
 
 CREATE CLUSTERED COLUMNSTORE INDEX CCI_FLAT_TABLE_REQUEST
     ON dbo.FLAT_TABLE_REQUEST
-    ON ps_DateKeyMonthly (Id_RequestDate);
+    ON PS_HOTEL_DATE_Monthly (RequestDate);
 GO
