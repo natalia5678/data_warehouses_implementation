@@ -1,0 +1,52 @@
+# Containers of the Marble Guest Request data warehouse environment.
+#
+#   mssql-db   SQL Server with the data warehouse MarbleGuestRequestDW
+#   cube-core  semantic layer (Cube) over the warehouse, Playground at http://localhost:4000
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    container_name: mssql-db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-Marble123@marble!}"
+    volumes:
+      - mssql_data:/var/opt/mssql
+      # sample data loaded by dw_creation_scripts/*/03*_bulk_load.sql
+      - ./bulk:/dw_data/bulk:ro
+      # creation scripts, executed with sqlcmd inside the container (dw_creation_scripts/create_data_warehouse.py)
+      - ./dw_creation_scripts:/dw_data/dw_creation_scripts:ro
+      - ./queries:/dw_data/queries:ro
+    ports:
+      - "1433:1433"
+    networks:
+      - data-net
+
+  cube:
+    image: cubejs/cube:latest
+    container_name: cube-core
+    ports:
+      - "4000:4000"
+    environment:
+      - CUBEJS_DEV_MODE=true
+      - CUBEJS_DB_TYPE=mssql
+      - CUBEJS_DB_HOST=mssql
+      - CUBEJS_DB_PORT=1433
+      - CUBEJS_DB_NAME=MarbleGuestRequestDW
+      - CUBEJS_DB_USER=sa
+      - CUBEJS_DB_PASS=${MSSQL_SA_PASSWORD:-Marble123@marble!}
+      - CUBEJS_API_SECRET=marble_cube_secret_change_me
+      - CUBEJS_SCHEMA_PATH=model
+      - CUBEJS_DB_SSL=false
+    volumes:
+      - ./cube/schema:/cube/conf/model
+    depends_on:
+      - mssql
+    networks:
+      - data-net
+
+volumes:
+  mssql_data:
+
+networks:
+  data-net:
+    driver: bridge
