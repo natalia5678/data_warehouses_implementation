@@ -1,18 +1,7 @@
-# Marble Guest Request semantic layer (Cube Core).
-# A Cube Core cube is a logical semantic model over a SQL source (here the flat tables of the data warehouse):
-# measures are aggregated values, dimensions are attributes for grouping and filtering, joins connect cubes and
-# declare their cardinality, and hierarchies group dimensions into drill-down paths. Cube generates the SQL.
-#
-# Note on averages: SQL Server's AVG over INT/TINYINT columns returns an integer (it truncates), so every average
-# below casts its column to DECIMAL first.
 cubes:
-  # ===========================================================================================================
-  # Fact 1: Stay fact (FlatTable)
-  # ===========================================================================================================
   - name: Stay
-    # To use the physical table instead of the view, set sql_table to dbo.FLAT_TABLE.
+    # To use the physical table instead of the view, sql_table is set to dbo.FLAT_TABLE.
     sql_table: dbo.FlatTable
-    #sql_table: dbo.FLAT_TABLE
     title: Hotel Stays and Post-Stay Surveys
     description: >
       One row per completed stay of one guest in a specific room of a hotel branch, with the meal offer, the number of
@@ -25,7 +14,7 @@ cubes:
       # aggregates them over DISTINCT stay keys, so every stay is counted once per group instead of once per request.
       - name: GuestRequest
         relationship: one_to_many
-        sql: "{CUBE}.StayID = {GuestRequest.stayId}"
+        sql: "{CUBE}.StayID = {GuestRequest.stayId}" # CUBE is current Stay cube
 
     measures:
       - name: stays
@@ -95,8 +84,6 @@ cubes:
         description: Complaints as a percentage of all requests logged during the stays.
 
       # --- Business objective 1: average overall satisfaction must grow by at least 0.1 every month ---
-      # Query with Stay.checkoutDate at month granularity and full calendar-month date ranges (the survey is filled in
-      # after check-out). Avoid filtering on checkoutYear/checkoutMonth: those filters would also cut the previous month.
       - name: previousMonthAverageOverallRating
         sql: "{averageOverallRating}"
         type: number
@@ -125,7 +112,7 @@ cubes:
         description: 1 if the overall rating grew by at least 0.1 month over month, 0 if not, NULL if not measurable.
 
     dimensions:
-      # Primary key: identifies the fact grain; required for the fanout protection described at the join above.
+
       - name: stayKey
         sql: Id_Stay
         type: number
@@ -238,7 +225,6 @@ cubes:
         type: string
         description: Guest age category.
 
-      # --- Check-in date (role-playing DATE) ---
       - name: checkinYear
         sql: CheckinYear
         type: number
@@ -285,7 +271,6 @@ cubes:
         type: string
         description: Holiday on the check-in date, or None.
 
-      # --- Check-out date (role-playing DATE) ---
       - name: checkoutYear
         sql: CheckoutYear
         type: number
@@ -384,13 +369,8 @@ cubes:
         title: Check-Out Working Date
         levels: [checkoutYear, checkoutMonth, workingCheckoutDay, checkoutDate]
 
-  # ===========================================================================================================
-  # Fact 2: Guest request fact (FlatTable2)
-  # ===========================================================================================================
   - name: GuestRequest
-    # To use the physical table instead of the view, set sql_table to dbo.FLAT_TABLE2.
     sql_table: dbo.FlatTable2
-    #sql_table: dbo.FLAT_TABLE2
     title: Guest Requests and Complaints
     description: >
       One row per guest request, order or complaint logged during a stay, handled by an employee in a room of a hotel
@@ -454,7 +434,6 @@ cubes:
         description: Number of distinct stays that logged at least one request.
 
       # --- Business objective 2: average response time must drop by at least 2% month over month ---
-      # Query with GuestRequest.requestDate at month granularity and full calendar-month date ranges.
       - name: previousMonthAverageResponseTimeMinutes
         sql: "{averageResponseTimeMinutes}"
         type: number
@@ -644,7 +623,6 @@ cubes:
         type: number
         description: Hour of the request (0-23).
 
-      # --- Request date (role-playing DATE) ---
       - name: requestYear
         sql: RequestYear
         type: number
@@ -690,7 +668,6 @@ cubes:
         type: string
         description: Holiday on the request date, or None.
 
-      # --- Resolution date (role-playing DATE) ---
       - name: resolutionYear
         sql: ResolutionYear
         type: number
@@ -801,9 +778,6 @@ cubes:
         title: Resolution Working Date
         levels: [resolutionYear, resolutionMonth, workingResolutionDay, resolutionDate]
 
-  # ===========================================================================================================
-  # Recursive hierarchy: bridge (transitive closure) and the manager role of EMPLOYEE
-  # ===========================================================================================================
   - name: EmployeeHierarchy
     sql_table: dbo.BRIDGE_EMPLOYEE_HIERARCHY
     title: Employee Hierarchy Bridge
