@@ -1,11 +1,9 @@
--- Compared with without_partitions, FLAT_TABLE and FLAT_TABLE2 and their ordered CCIs are partitioned monthly
+-- FLAT_TABLE and FLAT_TABLE2 and their ordered CCIs are partitioned monthly
 -- on CheckoutDate / RequestDate using PS_MONTHLY_DATE.
 USE MarbleGuestRequestDW;
 GO
 
--- Physical ("normal") flat tables loaded from the non-materialized views of 05_flat_table_view.sql.
--- Load pattern (lab 4): load the history, build the ordered clustered columnstore index, then append the
--- increment and REORGANIZE, which compresses only the new delta rowgroups. Rerunning the script recreates the tables.
+-- Physical flat tables loaded from the non-materialized views of 05_flat_table_view.sql.
 
 -- ===================== FLAT_TABLE (Fact 1: stays) =====================
 
@@ -63,7 +61,7 @@ CREATE TABLE dbo.FLAT_TABLE (
 ) ON PS_MONTHLY_DATE (CheckoutDate);
 GO
 
--- Copies the MS_Description properties of dbo.FlatTable to dbo.FLAT_TABLE (dbo.SetDesc from 02_extended_properties.sql).
+-- Copies the MS_Description properties of dbo.FlatTable to dbo.FLAT_TABLE
 DECLARE @col SYSNAME, @desc NVARCHAR(3750);
 DECLARE desc_cursor CURSOR LOCAL FAST_FORWARD FOR
     SELECT c.name, CAST(ep.value AS NVARCHAR(3750))
@@ -84,7 +82,6 @@ DEALLOCATE desc_cursor;
 GO
 
 -- History: stays checked out before 2025.
-
 INSERT INTO dbo.FLAT_TABLE (
     Id_Stay, SurveyID, LengthOfStayDays, TotalRequestsCount, TotalComplaintsCount, OverallRating,
     StaffRating, ResponseRating, StayCount, StayRequestVolumeCategory, StayID, MealOffer,
@@ -115,7 +112,6 @@ CREATE CLUSTERED COLUMNSTORE INDEX CCI_FLAT_TABLE
 GO
 
 -- Increment: stays checked out from 2025 on.
-
 INSERT INTO dbo.FLAT_TABLE (
     Id_Stay, SurveyID, LengthOfStayDays, TotalRequestsCount, TotalComplaintsCount, OverallRating,
     StaffRating, ResponseRating, StayCount, StayRequestVolumeCategory, StayID, MealOffer,
@@ -202,7 +198,7 @@ CREATE TABLE dbo.FLAT_TABLE2 (
 ) ON PS_MONTHLY_DATE (RequestDate);
 GO
 
--- Copies the MS_Description properties of dbo.FlatTable2 to dbo.FLAT_TABLE2 (dbo.SetDesc from 02_extended_properties.sql).
+-- Copies the MS_Description properties of dbo.FlatTable2 to dbo.FLAT_TABLE2
 DECLARE @col SYSNAME, @desc NVARCHAR(3750);
 DECLARE desc_cursor CURSOR LOCAL FAST_FORWARD FOR
     SELECT c.name, CAST(ep.value AS NVARCHAR(3750))
@@ -223,7 +219,6 @@ DEALLOCATE desc_cursor;
 GO
 
 -- History: requests logged before 2025.
-
 INSERT INTO dbo.FLAT_TABLE2 (
     Id_Request, Id_Employee, RequestID, ResponseTimeMinutes, ManagerInterventionCount, RequestCount,
     Category, StayID, MealOffer, EmployeeID, FirstName, LastName,
@@ -256,7 +251,6 @@ CREATE CLUSTERED COLUMNSTORE INDEX CCI_FLAT_TABLE2
 GO
 
 -- Increment: requests logged from 2025 on.
-
 INSERT INTO dbo.FLAT_TABLE2 (
     Id_Request, Id_Employee, RequestID, ResponseTimeMinutes, ManagerInterventionCount, RequestCount,
     Category, StayID, MealOffer, EmployeeID, FirstName, LastName,
@@ -291,21 +285,6 @@ SELECT TOP (20) * FROM dbo.FLAT_TABLE  ORDER BY CheckoutDate, StayID;
 SELECT TOP (30) * FROM dbo.FLAT_TABLE2 ORDER BY RequestDate, RequestID;
 GO
 
--- The physical tables must contain exactly the rows of the views.
 SELECT (SELECT COUNT(*) FROM dbo.FLAT_TABLE)  AS FlatTableRows,  (SELECT COUNT(*) FROM dbo.FlatTable)  AS FlatTableViewRows,
        (SELECT COUNT(*) FROM dbo.FLAT_TABLE2) AS FlatTable2Rows, (SELECT COUNT(*) FROM dbo.FlatTable2) AS FlatTable2ViewRows;
-GO
-
-
--- Rows per monthly partition (partition elimination: a filter on one month reads only that month's partition).
-SELECT 'FLAT_TABLE' AS TableName, $PARTITION.PF_MONTHLY_DATE(CheckoutDate) AS PartitionNumber,
-       DATEFROMPARTS(YEAR(MIN(CheckoutDate)), MONTH(MIN(CheckoutDate)), 1) AS PartitionMonth, COUNT(*) AS RowsInPartition
-FROM dbo.FLAT_TABLE
-GROUP BY $PARTITION.PF_MONTHLY_DATE(CheckoutDate)
-UNION ALL
-SELECT 'FLAT_TABLE2', $PARTITION.PF_MONTHLY_DATE(RequestDate),
-       DATEFROMPARTS(YEAR(MIN(RequestDate)), MONTH(MIN(RequestDate)), 1), COUNT(*)
-FROM dbo.FLAT_TABLE2
-GROUP BY $PARTITION.PF_MONTHLY_DATE(RequestDate)
-ORDER BY TableName, PartitionNumber;
 GO

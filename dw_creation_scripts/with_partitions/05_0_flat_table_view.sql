@@ -1,11 +1,9 @@
--- Partitioned variant projects the fact partitioning columns (STAY_FACT.CheckoutDate, GUEST_REQUEST.RequestDate)
--- directly, so date filters on the views can eliminate fact partitions; the DATE joins still supply calendar attributes.
+-- Partitioned variant projects the fact partitioning columns (STAY_FACT.CheckoutDate, GUEST_REQUEST.RequestDate) directly,
+-- so date filters on the views can eliminate fact partitions; the DATE joins still supply calendar attributes.
 USE MarbleGuestRequestDW;
 GO
 
--- ============================================================================
--- FlatTable (non-materialized view): one row per STAY_FACT row (Fact 1 of the semantic layer)
--- ============================================================================
+-- FlatTable (non-materialized view): one row per STAY_FACT row
 CREATE OR ALTER VIEW dbo.FlatTable
 AS
 SELECT
@@ -56,7 +54,7 @@ SELECT
     g.DateOfBirth,
     g.AgeCategoryGuest,
 
-    -- Check-in date (role-playing DATE)
+    -- Check-in date
     d_in.[Year]                                        AS CheckinYear,
     d_in.[Month]                                       AS CheckinMonth,
     d_in.MonthNo                                       AS CheckinMonthNo,
@@ -67,7 +65,7 @@ SELECT
     d_in.Vacation                                      AS VacationCheckinDay,
     d_in.Holiday                                       AS HolidayCheckinDay,
 
-    -- Check-out date (role-playing DATE)
+    -- Check-out date
     d_out.[Year]                                       AS CheckoutYear,
     d_out.[Month]                                      AS CheckoutMonth,
     d_out.MonthNo                                      AS CheckoutMonthNo,
@@ -86,11 +84,9 @@ JOIN dbo.[DATE]           AS d_in  ON d_in.Id_Date      = sf.Id_CheckinDate
 JOIN dbo.[DATE]           AS d_out ON d_out.Id_Date     = sf.Id_CheckoutDate;
 GO
 
--- ============================================================================
--- FlatTable2 (non-materialized view): one row per GUEST_REQUEST row (Fact 2 of the semantic layer)
+-- FlatTable2 (non-materialized view): one row per GUEST_REQUEST row
 -- The 3-level management hierarchy (HotelManager -> DepartmentManager -> EmployeeID) is flattened by
 -- traversing the recursive BRIDGE_EMPLOYEE_HIERARCHY; only manager versions valid on the request date are used.
--- ============================================================================
 CREATE OR ALTER VIEW dbo.FlatTable2
 AS
 SELECT
@@ -125,7 +121,7 @@ SELECT
     e.DateOfBirth,
     e.AgeCategory,
 
-    -- Management hierarchy from the bridge (NULL when the employee is above that level)
+    -- Management hierarchy from the bridge
     hm.HotelManager,
     dm.DepartmentManager,
 
@@ -151,7 +147,7 @@ SELECT
     t.TimeOfDay,
     t.[Hour],
 
-    -- Request date (role-playing DATE)
+    -- Request date
     d_req.[Year]                                       AS RequestYear,
     d_req.[Month]                                      AS RequestMonth,
     d_req.MonthNo                                      AS RequestMonthNo,
@@ -162,7 +158,7 @@ SELECT
     d_req.Vacation                                     AS VacationRequestDay,
     d_req.Holiday                                      AS HolidayRequestDay,
 
-    -- Resolution date (role-playing DATE)
+    -- Resolution date
     d_res.[Year]                                       AS ResolutionYear,
     d_res.[Month]                                      AS ResolutionMonth,
     d_res.MonthNo                                      AS ResolutionMonthNo,
@@ -188,7 +184,7 @@ CROSS APPLY (
                   THEN 1 ELSE 0 END AS Years
 ) AS xp
 OUTER APPLY (
-    -- Root of the hierarchy (Head Manager of the hotel): the ancestor whose bridge row has IsTopFlag = 1
+    -- Root of the hierarchy (Head Manager of the hotel)
     SELECT TOP (1) m.NameAndSurname AS HotelManager
     FROM dbo.BRIDGE_EMPLOYEE_HIERARCHY AS b
     JOIN dbo.EMPLOYEE AS m ON m.Id_Employee = b.Id_Manager
@@ -234,7 +230,6 @@ SELECT TOP (20) * FROM dbo.FlatTable  ORDER BY CheckoutDate, StayID;
 SELECT TOP (30) * FROM dbo.FlatTable2 ORDER BY RequestDate, RequestID;
 GO
 
--- The views must keep the fact grain (no duplicated rows from the hierarchy lookups).
 SELECT (SELECT COUNT(*) FROM dbo.FlatTable)  AS FlatTableRows,  (SELECT COUNT(*) FROM dbo.STAY_FACT)     AS StayFactRows,
        (SELECT COUNT(*) FROM dbo.FlatTable2) AS FlatTable2Rows, (SELECT COUNT(*) FROM dbo.GUEST_REQUEST) AS GuestRequestRows;
 GO

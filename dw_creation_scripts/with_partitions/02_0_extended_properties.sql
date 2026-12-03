@@ -1,6 +1,6 @@
--- Compared with without_partitions, this version also describes the partitioning columns of the fact tables.
--- Extended properties (MS_Description) document every table and column; they are visible in SSMS and in sys.extended_properties.
--- https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/extended-properties-catalog-views-sys-extended-properties
+-- This version describes the partitioning columns of the fact tables.
+-- Extended properties (MS_Description) document every table and column;
+-- they are visible in SSMS and in sys.extended_properties.
 USE MarbleGuestRequestDW;
 GO
 

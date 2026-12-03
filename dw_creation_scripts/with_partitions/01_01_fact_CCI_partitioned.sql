@@ -1,5 +1,4 @@
--- Partitioned variant: creates the fact CCIs on PS_MONTHLY_DATE before loading (the load then goes straight into
--- partition-aligned columnstore rowgroups); without_partitions creates unpartitioned CCIs after the load.
+-- Creates the fact CCIs on PS_MONTHLY_DATE before loading.
 USE MarbleGuestRequestDW;
 GO
 

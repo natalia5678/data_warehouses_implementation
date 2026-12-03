@@ -1,13 +1,9 @@
 USE MarbleGuestRequestDW;
 GO
 
--- This file is a collection of sections used at different points of the ETL process (see README.md):
--- for the initial load run only the creation sections, after the dimension script.
-
 -- ===================== Fact clustered columnstore indexes =====================
 
--- ORDER requires SQL Server 2022+. Id_*Date grows with the date (see 03_bulk_load.sql), so rowgroups are ordered by date
--- and min/max segment metadata lets monthly filters skip whole rowgroups (segment elimination).
+-- Id_*Date grows with the date, so rowgroups are ordered by date and min/max segment metadata lets monthly filters skip whole rowgroups (segment elimination).
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.STAY_FACT') AND name = N'CCI_STAY_FACT')
     CREATE CLUSTERED COLUMNSTORE INDEX CCI_STAY_FACT ON dbo.STAY_FACT ORDER (Id_CheckoutDate);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.GUEST_REQUEST') AND name = N'CCI_GUEST_REQUEST')

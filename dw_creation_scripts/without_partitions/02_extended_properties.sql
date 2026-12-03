@@ -1,5 +1,5 @@
--- Extended properties (MS_Description) document every table and column; they are visible in SSMS and in sys.extended_properties.
--- https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/extended-properties-catalog-views-sys-extended-properties
+-- Extended properties (MS_Description) document every table and column;
+-- they are visible in SSMS and in sys.extended_properties.
 USE MarbleGuestRequestDW;
 GO
 

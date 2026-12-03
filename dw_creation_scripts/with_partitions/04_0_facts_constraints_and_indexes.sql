@@ -3,9 +3,6 @@
 USE MarbleGuestRequestDW;
 GO
 
--- This file is a collection of sections used at different points of the ETL process (see README.md):
--- for the initial load run only the creation sections, after the dimension script.
-
 -- ===================== Fact clustered columnstore indexes =====================
 
 -- CCI_STAY_FACT and CCI_GUEST_REQUEST are created on PS_MONTHLY_DATE before the bulk load in 01_01_fact_CCI_partitioned.sql.
@@ -37,7 +34,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE parent_object_id = OBJECT_ID
     ALTER TABLE dbo.STAY_FACT ADD CONSTRAINT FK_STAY_FACT_HOTEL_BRANCH FOREIGN KEY (Id_Branch) REFERENCES dbo.HOTEL_BRANCH (Id_Branch);
 GO
 
--- ===================== GUEST_REQUEST foreign keys =====================
+-- ===================== GUEST_REQUEST foreign keys =========.============
 
 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE parent_object_id = OBJECT_ID(N'dbo.GUEST_REQUEST') AND name = N'FK_GUEST_REQUEST_STAY_PROFILE')
     ALTER TABLE dbo.GUEST_REQUEST ADD CONSTRAINT FK_GUEST_REQUEST_STAY_PROFILE FOREIGN KEY (Id_StayProfile) REFERENCES dbo.STAY_PROFILE (Id_StayProfile);

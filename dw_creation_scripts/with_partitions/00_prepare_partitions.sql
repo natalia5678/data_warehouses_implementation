@@ -1,5 +1,5 @@
--- Partitioned variant: defines monthly partitions used by both fact tables (STAY_FACT on CheckoutDate,
--- GUEST_REQUEST on RequestDate) and by the physical flat tables; the without_partitions setup has none.
+-- Partitioned variant defines monthly partitions used by both fact tables (STAY_FACT on CheckoutDate,
+-- GUEST_REQUEST on RequestDate) and by the physical flat tables.
 IF DB_ID(N'MarbleGuestRequestDW') IS NULL
     CREATE DATABASE MarbleGuestRequestDW;
 GO
@@ -7,12 +7,9 @@ GO
 USE MarbleGuestRequestDW;
 GO
 
--- Why monthly: both business objectives (satisfaction +0.1 per month, response time -2% month over month) and most
--- analytical questions compare the current month with the previous one, so a month filter touches one or two
--- partitions (partition elimination) and the ordered CCI skips rowgroups inside them (segment elimination).
--- RANGE RIGHT: each boundary is the first day of a month and belongs to the partition on its right.
--- The range covers the MarbleGuestRequest generator data (2023-01-01 .. 2025-03-31) with spare months; the first
--- partition holds everything before 2023 and the last one everything from 2026 on (add boundaries with SPLIT RANGE).
+-- Each boundary is the first day of a month and belongs to the partition on its right.
+-- The range covers the MarbleGuestRequest generator data (from 2023-01-01 to 2025-03-31);
+-- the first partition holds everything before 2023 and the last one everything from 2026 on (add boundaries with SPLIT RANGE).
 CREATE PARTITION FUNCTION PF_MONTHLY_DATE (DATE)
 AS RANGE RIGHT FOR VALUES (
     '2023-01-01', '2023-02-01', '2023-03-01', '2023-04-01', '2023-05-01', '2023-06-01',
@@ -26,13 +23,10 @@ AS RANGE RIGHT FOR VALUES (
 GO
 
 CREATE PARTITION SCHEME PS_MONTHLY_DATE
-AS PARTITION PF_MONTHLY_DATE ALL TO ([PRIMARY]);
+AS PARTITION PF_MONTHLY_DATE ALL TO ([PRIMARY]); -- logical separation inside PRIMARY filegroup without spreading data files over several storage devices
 GO
 
--- ALL TO ([PRIMARY]) maps every partition to the PRIMARY filegroup: partitions stay logically separate (elimination,
--- SWITCH, per-partition rebuilds) without spreading data files over several storage devices.
-
--- Check: partition boundaries.
+-- Check partition boundaries
 SELECT pf.name AS PartitionFunction, prv.boundary_id, prv.value AS Boundary
 FROM sys.partition_functions AS pf
 JOIN sys.partition_range_values AS prv ON prv.function_id = pf.function_id

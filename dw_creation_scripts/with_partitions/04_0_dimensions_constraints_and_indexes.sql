@@ -1,9 +1,5 @@
--- No partition-specific dimension changes: this script intentionally matches the without_partitions dimension script.
 USE MarbleGuestRequestDW;
 GO
-
--- This file is a collection of sections used at different points of the ETL process (see README.md):
--- for the initial load run only the creation sections, after 03_bulk_load.sql and before the fact script.
 
 -- ===================== Dimension primary keys (clustered indexes on the IDENTITY surrogate keys) =====================
 
@@ -16,7 +12,6 @@ ALTER TABLE dbo.[DATE]       ADD CONSTRAINT PK_DATE         PRIMARY KEY CLUSTERE
 ALTER TABLE dbo.[TIME]       ADD CONSTRAINT PK_TIME         PRIMARY KEY CLUSTERED (Id_Time);
 ALTER TABLE dbo.JUNK         ADD CONSTRAINT PK_JUNK         PRIMARY KEY CLUSTERED (Id_Junk);
 
--- The bridge is keyed by the (manager version, employee version) path.
 ALTER TABLE dbo.BRIDGE_EMPLOYEE_HIERARCHY ADD CONSTRAINT PK_BRIDGE_EMPLOYEE_HIERARCHY PRIMARY KEY CLUSTERED (Id_Manager, Id_Employee);
 GO
 
@@ -35,14 +30,12 @@ CREATE UNIQUE NONCLUSTERED INDEX UX_DATE_Date             ON dbo.[DATE] ([Date])
 CREATE UNIQUE NONCLUSTERED INDEX UX_TIME_Hour             ON dbo.[TIME] ([Hour]);
 CREATE UNIQUE NONCLUSTERED INDEX UX_JUNK_Category         ON dbo.JUNK (Category);
 
--- SCD2 tables: the business key repeats across versions, so it is unique only together with the version start.
 CREATE UNIQUE NONCLUSTERED INDEX UX_EMPLOYEE_EmployeeID_ValidFrom ON dbo.EMPLOYEE (EmployeeID, ValidFrom) INCLUDE (ValidTo, IsCurrent);
 CREATE NONCLUSTERED INDEX IX_GUEST_GuestID ON dbo.GUEST (GuestID) INCLUDE (IsCurrent);
 GO
 
 -- ===================== Foreign key indexes =====================
 
--- Lookups from a subordinate to its managers (the clustered PK already serves Id_Manager lookups).
 CREATE NONCLUSTERED INDEX IX_BRIDGE_Id_Employee ON dbo.BRIDGE_EMPLOYEE_HIERARCHY (Id_Employee) INCLUDE (DepthDistance, IsTopFlag);
 GO
 
