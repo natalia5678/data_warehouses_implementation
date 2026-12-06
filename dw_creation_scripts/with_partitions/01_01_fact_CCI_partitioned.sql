@@ -1,13 +1,16 @@
+-- Creates the fact CCIs on PS_MONTHLY_DATE before loading.
 USE MarbleGuestRequestDW;
 GO
 
--- Clustered Columnstore Indexes (CCI) aligned with the partition scheme for two-level elimination
--- (Partition Pruning + Rowgroup Segment Elimination)
-CREATE CLUSTERED COLUMNSTORE INDEX CCI_STAY_FACT
-    ON dbo.STAY_FACT
-    ON ps_DateKeyMonthly (Id_CheckoutDate);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.STAY_FACT') AND name = N'CCI_STAY_FACT')
+    CREATE CLUSTERED COLUMNSTORE INDEX CCI_STAY_FACT
+        ON dbo.STAY_FACT
+        ORDER (CheckoutDate)
+        ON PS_MONTHLY_DATE (CheckoutDate);
 
-CREATE CLUSTERED COLUMNSTORE INDEX CCI_GUEST_REQUEST
-    ON dbo.GUEST_REQUEST
-    ON ps_DateKeyMonthly (Id_RequestDate);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.GUEST_REQUEST') AND name = N'CCI_GUEST_REQUEST')
+    CREATE CLUSTERED COLUMNSTORE INDEX CCI_GUEST_REQUEST
+        ON dbo.GUEST_REQUEST
+        ORDER (RequestDate)
+        ON PS_MONTHLY_DATE (RequestDate);
 GO

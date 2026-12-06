@@ -1,0 +1,66 @@
+# Containers running as part of the Marble Guest Request data warehouse environment.
+services:
+  # Microsoft SQL Server instance that stores the data warehouse database (MarbleGuestRequestDW).
+  mssql:
+    # SQL Server 2025 image; ORDER on clustered columnstore indexes requires SQL Server 2022+.
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    container_name: mssql-db
+    environment:
+      # "Y" confirms acceptance of the Microsoft EULA, which is required to run SQL Server.
+      ACCEPT_EULA: "Y"
+      # Password for the built-in "sa" administrator (local demonstration only; use a secret or .env file in production).
+      MSSQL_SA_PASSWORD: "Kaladin123@kaladin!"
+    volumes:
+      # A named volume preserves database files when the container is removed or recreated.
+      - mssql_data:/var/opt/mssql
+      # Sample data for the 03_ bulk-load scripts (BULK INSERT ... FROM '/dw_data/bulk/<TABLE>.csv').
+      - ./bulk:/dw_data/bulk:ro
+    ports:
+      # Maps host port 1433 to container port 1433, the default SQL Server port.
+      - "1433:1433"
+    networks:
+      - data-net
+
+  # Cube provides the semantic layer and the Playground over the SQL Server data warehouse.
+  cube:
+    # The newest available Cube image; pinning a specific version is recommended in production.
+    image: cubejs/cube:latest
+    container_name: cube-core
+    ports:
+      # Exposes the Cube API and the Playground on host port 4000.
+      - "4000:4000"
+    environment:
+      # Enables development mode, including the Playground interface.
+      - CUBEJS_DEV_MODE=true
+      # Microsoft SQL Server data-source driver; "mssql" is the Compose service name of the database.
+      - CUBEJS_DB_TYPE=mssql
+      - CUBEJS_DB_HOST=mssql
+      - CUBEJS_DB_PORT=1433
+      - CUBEJS_DB_NAME=MarbleGuestRequestDW
+      - CUBEJS_DB_USER=sa
+      # Must match MSSQL_SA_PASSWORD above.
+      - CUBEJS_DB_PASS=Kaladin123@kaladin!
+      # Secret used by Cube to sign JWTs; replace it outside a local demonstration.
+      - CUBEJS_API_SECRET=your_cube_secret_token_12345
+      # Model directory inside /cube/conf; matches the mounted directory below.
+      - CUBEJS_SCHEMA_PATH=model
+      # No TLS on the local container network.
+      - CUBEJS_DB_SSL=false
+      # Tesseract SQL planner: needed by the multi-stage time-shift KPI measures (default from Cube v1.7.0).
+      - CUBEJS_TESSERACT_SQL_PLANNER=true
+    volumes:
+      # Mounts the local model definitions as the model directory.
+      - ./cube/schema:/cube/conf/model
+    depends_on:
+      # Starts SQL Server before Cube; this does not guarantee database readiness.
+      - mssql
+    networks:
+      - data-net
+
+volumes:
+  # Persistent storage for SQL Server data.
+  mssql_data:
+
+networks:
+  data-net:
+    driver: bridge

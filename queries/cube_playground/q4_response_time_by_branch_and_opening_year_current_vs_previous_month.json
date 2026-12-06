@@ -1,0 +1,24 @@
+{
+  "measures": [
+    "GuestRequest.averageResponseTimeMinutes"
+  ],
+  "dimensions": [
+    "GuestRequest.branchOpeningCategory",
+    "GuestRequest.yearOpened",
+    "GuestRequest.branchName"
+  ],
+  "timeDimensions": [
+    {
+      "dimension": "GuestRequest.requestDate",
+      "granularity": "month",
+      "dateRange": [
+        "2025-01-01",
+        "2025-02-28"
+      ]
+    }
+  ],
+  "order": {
+    "GuestRequest.yearOpened": "asc",
+    "GuestRequest.requestDate": "asc"
+  }
+}

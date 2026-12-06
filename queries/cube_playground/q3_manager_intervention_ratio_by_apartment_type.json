@@ -1,0 +1,13 @@
+{
+  "measures": [
+    "GuestRequest.managerInterventions",
+    "GuestRequest.requests",
+    "GuestRequest.managerInterventionRatio"
+  ],
+  "dimensions": [
+    "GuestRequest.apartmentType"
+  ],
+  "order": {
+    "GuestRequest.managerInterventionRatio": "desc"
+  }
+}

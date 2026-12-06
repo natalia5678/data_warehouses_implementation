@@ -1,0 +1,23 @@
+{
+  "measures": [
+    "GuestRequest.averageResponseTimeMinutes",
+    "GuestRequest.requests"
+  ],
+  "dimensions": [
+    "GuestRequest.category"
+  ],
+  "timeDimensions": [
+    {
+      "dimension": "GuestRequest.requestDate",
+      "granularity": "month",
+      "dateRange": [
+        "2024-11-01",
+        "2025-02-28"
+      ]
+    }
+  ],
+  "order": {
+    "GuestRequest.requestDate": "asc",
+    "GuestRequest.category": "asc"
+  }
+}

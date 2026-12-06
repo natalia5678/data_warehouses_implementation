@@ -1,0 +1,18 @@
+{
+  "measures": [
+    "Stay.averageResponseRating",
+    "Stay.stays"
+  ],
+  "dimensions": [
+    "Stay.stayRequestVolumeCategory"
+  ],
+  "filters": [
+    {
+      "member": "Stay.stayRequestVolumeCategory",
+      "operator": "equals",
+      "values": [
+        "More than 3 Requests"
+      ]
+    }
+  ]
+}

@@ -1,41 +1,35 @@
--- Partition Function & Partition Scheme by YYYYMMDD Date Surrogate Key
+-- Partitioned variant defines monthly partitions used by both fact tables (STAY_FACT on CheckoutDate,
+-- GUEST_REQUEST on RequestDate) and by the physical flat tables.
 IF DB_ID(N'MarbleGuestRequestDW') IS NULL
-BEGIN
     CREATE DATABASE MarbleGuestRequestDW;
-END;
 GO
 
 USE MarbleGuestRequestDW;
 GO
 
--- Clean up dependent tables/views before recreating partition objects
-IF OBJECT_ID(N'dbo.FlatTableStay', N'V') IS NOT NULL DROP VIEW dbo.FlatTableStay;
-IF OBJECT_ID(N'dbo.FlatTableRequest', N'V') IS NOT NULL DROP VIEW dbo.FlatTableRequest;
-IF OBJECT_ID(N'dbo.FLAT_TABLE_STAY', N'U') IS NOT NULL DROP TABLE dbo.FLAT_TABLE_STAY;
-IF OBJECT_ID(N'dbo.FLAT_TABLE_REQUEST', N'U') IS NOT NULL DROP TABLE dbo.FLAT_TABLE_REQUEST;
-IF OBJECT_ID(N'dbo.GUEST_REQUEST', N'U') IS NOT NULL DROP TABLE dbo.GUEST_REQUEST;
-IF OBJECT_ID(N'dbo.STAY_FACT', N'U') IS NOT NULL DROP TABLE dbo.STAY_FACT;
-GO
-
-IF EXISTS (SELECT * FROM sys.partition_schemes WHERE name = N'ps_DateKeyMonthly')
-    DROP PARTITION SCHEME ps_DateKeyMonthly;
-GO
-
-IF EXISTS (SELECT * FROM sys.partition_functions WHERE name = N'pf_DateKeyMonthly')
-    DROP PARTITION FUNCTION pf_DateKeyMonthly;
-GO
-
--- Monthly range boundaries on YYYYMMDD integer date surrogate keys (Id_CheckoutDate / Id_RequestDate)
-CREATE PARTITION FUNCTION pf_DateKeyMonthly (INT)
+-- Each boundary is the first day of a month and belongs to the partition on its right.
+-- The range covers the MarbleGuestRequest generator data (from 2023-01-01 to 2025-03-31);
+-- the first partition holds everything before 2023 and the last one everything from 2026 on (add boundaries with SPLIT RANGE).
+CREATE PARTITION FUNCTION PF_MONTHLY_DATE (DATE)
 AS RANGE RIGHT FOR VALUES (
-    20250101, 20250701,
-    20260101, 20260201, 20260301, 20260401, 20260501, 20260601,
-    20260701, 20260801, 20260901, 20261001, 20261101, 20261201,
-    20270101
+    '2023-01-01', '2023-02-01', '2023-03-01', '2023-04-01', '2023-05-01', '2023-06-01',
+    '2023-07-01', '2023-08-01', '2023-09-01', '2023-10-01', '2023-11-01', '2023-12-01',
+    '2024-01-01', '2024-02-01', '2024-03-01', '2024-04-01', '2024-05-01', '2024-06-01',
+    '2024-07-01', '2024-08-01', '2024-09-01', '2024-10-01', '2024-11-01', '2024-12-01',
+    '2025-01-01', '2025-02-01', '2025-03-01', '2025-04-01', '2025-05-01', '2025-06-01',
+    '2025-07-01', '2025-08-01', '2025-09-01', '2025-10-01', '2025-11-01', '2025-12-01',
+    '2026-01-01'
 );
 GO
 
-CREATE PARTITION SCHEME ps_DateKeyMonthly
-AS PARTITION pf_DateKeyMonthly
-ALL TO ([PRIMARY]);
+CREATE PARTITION SCHEME PS_MONTHLY_DATE
+AS PARTITION PF_MONTHLY_DATE ALL TO ([PRIMARY]); -- logical separation inside PRIMARY filegroup without spreading data files over several storage devices
+GO
+
+-- Check partition boundaries
+SELECT pf.name AS PartitionFunction, prv.boundary_id, prv.value AS Boundary
+FROM sys.partition_functions AS pf
+JOIN sys.partition_range_values AS prv ON prv.function_id = pf.function_id
+WHERE pf.name = N'PF_MONTHLY_DATE'
+ORDER BY prv.boundary_id;
 GO

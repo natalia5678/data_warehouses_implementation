@@ -1,0 +1,12 @@
+{
+  "measures": [
+    "Stay.averageOverallRating",
+    "Stay.stays"
+  ],
+  "dimensions": [
+    "Stay.city"
+  ],
+  "order": {
+    "Stay.averageOverallRating": "desc"
+  }
+}

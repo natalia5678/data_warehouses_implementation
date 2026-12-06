@@ -1,0 +1,23 @@
+{
+  "measures": [
+    "Stay.averageOverallRating",
+    "Stay.previousMonthAverageOverallRating",
+    "Stay.overallSatisfactionDeltaMoM"
+  ],
+  "dimensions": [
+    "Stay.branchName"
+  ],
+  "timeDimensions": [
+    {
+      "dimension": "Stay.checkoutDate",
+      "granularity": "month",
+      "dateRange": [
+        "2025-02-01",
+        "2025-02-28"
+      ]
+    }
+  ],
+  "order": {
+    "Stay.averageOverallRating": "desc"
+  }
+}

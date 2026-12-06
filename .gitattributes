@@ -1,0 +1,5 @@
+# The bulk-load scripts use ROWTERMINATOR = '0x0a', so the sample CSV files must keep LF line endings on every OS.
+*.csv text eol=lf
+*.sql text eol=lf
+*.yml text eol=lf
+*.json text eol=lf

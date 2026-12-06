@@ -1,0 +1,23 @@
+{
+  "measures": [
+    "GuestRequest.requests"
+  ],
+  "dimensions": [
+    "GuestRequest.employeeId",
+    "GuestRequest.employeeName",
+    "GuestRequest.role"
+  ],
+  "timeDimensions": [
+    {
+      "dimension": "GuestRequest.requestDate",
+      "dateRange": [
+        "2025-01-01",
+        "2025-03-31"
+      ]
+    }
+  ],
+  "order": {
+    "GuestRequest.requests": "desc"
+  },
+  "limit": 5
+}

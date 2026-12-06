@@ -1,6 +1,10 @@
-Id_Room,RoomID,RoomNumber,ApartmentType
-1,RM-101,101,Standard
-2,RM-102,205,Deluxe
-3,RM-103,301,Superior
-4,RM-201,104,Standard
-5,RM-301,402,Superior
+RoomID,BranchID,RoomNumber,ApartmentType
+R00001,1,101,Standard
+R00002,1,102,Deluxe
+R00003,1,103,Superior
+R00004,2,101,Standard
+R00005,2,102,Superior
+R00006,2,103,Deluxe
+R00007,3,101,Deluxe
+R00008,3,102,Standard
+R00009,3,103,Superior

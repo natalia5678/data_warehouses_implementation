@@ -1,0 +1,12 @@
+{
+  "measures": [
+    "Stay.averageOverallRating",
+    "Stay.stays"
+  ],
+  "dimensions": [
+    "Stay.mealOffer"
+  ],
+  "order": {
+    "Stay.averageOverallRating": "desc"
+  }
+}

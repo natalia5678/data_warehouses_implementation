@@ -1,0 +1,15 @@
+{
+  "measures": [
+    "GuestRequest.managerInterventions",
+    "GuestRequest.complaints"
+  ],
+  "filters": [
+    {
+      "member": "GuestRequest.isComplaint",
+      "operator": "equals",
+      "values": [
+        "Yes"
+      ]
+    }
+  ]
+}

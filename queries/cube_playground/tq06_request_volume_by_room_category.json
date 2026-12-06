@@ -1,0 +1,13 @@
+{
+  "measures": [
+    "Stay.totalRequests",
+    "Stay.averageRequestsPerStay",
+    "Stay.stays"
+  ],
+  "dimensions": [
+    "Stay.apartmentType"
+  ],
+  "order": {
+    "Stay.averageRequestsPerStay": "desc"
+  }
+}
