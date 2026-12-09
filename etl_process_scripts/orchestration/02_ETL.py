@@ -9,7 +9,7 @@ MarbleGuestRequest is read directly through a linked server, the csv files are l
 
 The default pipeline (run `--list-steps` to see it with the files):
     extract       the linked server to MarbleGuestRequest + the temporary tables with the two csv files of hotel_data.csv
-    dimensions    TIME, DATE, JUNK (only when missing)
+    dimensions    TIME, DATE, JUNK (only when missing) -> HOTEL_BRANCH, ROOM, STAY_PROFILE
     cleanup       drops the temporary tables (skipped with --keep_temporary_tables)
 
 Initial and incremental load: the period (--from / --to) selects the source rows, --csv the version of the csv files:
@@ -39,6 +39,9 @@ STEPS = {
     "time":             ("create_load_time_dimension.sql", DW_DB, "dimensions", "dimension TIME", True),
     "date":             ("create_load_date_dimension.sql", DW_DB, "dimensions", "dimension DATE", True),
     "junk":             ("create_load_junk_dimension.sql", DW_DB, "dimensions", "dimension JUNK", True),
+    "load_hotel_branch": ("load_hotel_branch_dimension.sql", DW_DB, "dimensions", "dimension HOTEL_BRANCH", True),
+    "load_room":        ("load_room_dimension.sql", DW_DB, "dimensions", "dimension ROOM", True),
+    "load_stay_profile": ("load_stay_profile_dimension.sql", DW_DB, "dimensions", "dimension STAY_PROFILE", True),
     "delete_temporary": ("delete_temporary_tables.sql", DW_DB, "cleanup", "drop the temporary tables temp_*", True),
 }
 GROUPS = ["extract", "dimensions", "facts", "flat", "cleanup"]
