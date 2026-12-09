@@ -1,0 +1,10 @@
+-- ETL: foreign keys between the dimension tables (BRIDGE_EMPLOYEE_HIERARCHY -> EMPLOYEE, manager and employee version). Idempotent.
+:on error exit
+USE MarbleGuestRequestDW;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE parent_object_id = OBJECT_ID(N'dbo.BRIDGE_EMPLOYEE_HIERARCHY') AND name = N'FK_BRIDGE_MANAGER')
+    ALTER TABLE dbo.BRIDGE_EMPLOYEE_HIERARCHY ADD CONSTRAINT FK_BRIDGE_MANAGER FOREIGN KEY (Id_Manager) REFERENCES dbo.EMPLOYEE (Id_Employee);
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE parent_object_id = OBJECT_ID(N'dbo.BRIDGE_EMPLOYEE_HIERARCHY') AND name = N'FK_BRIDGE_EMPLOYEE')
+    ALTER TABLE dbo.BRIDGE_EMPLOYEE_HIERARCHY ADD CONSTRAINT FK_BRIDGE_EMPLOYEE FOREIGN KEY (Id_Employee) REFERENCES dbo.EMPLOYEE (Id_Employee);
+GO

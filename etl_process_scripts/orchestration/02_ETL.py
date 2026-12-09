@@ -9,8 +9,11 @@ MarbleGuestRequest is read directly through a linked server, the csv files are l
 
 The default pipeline (run `--list-steps` to see it with the files):
     extract       the linked server to MarbleGuestRequest + the temporary tables with the two csv files of hotel_data.csv
-    dimensions    TIME, DATE, JUNK (only when missing) -> HOTEL_BRANCH, ROOM, STAY_PROFILE
+    dimensions    disable constraints/indexes -> TIME, DATE, JUNK (only when missing) -> HOTEL_BRANCH, ROOM, STAY_PROFILE
                   -> GUEST (SCD2), EMPLOYEE (SCD2) -> BRIDGE_EMPLOYEE_HIERARCHY
+                  -> clustered indexes -> nonclustered indexes -> foreign keys -> enable constraints
+    facts         disable constraints/indexes -> clustered columnstore indexes -> nonclustered indexes -> foreign keys
+                  -> enable constraints (the partitioned layout of dw_creation_scripts/with_partitions is detected)
     cleanup       drops the temporary tables (skipped with --keep_temporary_tables)
 
 Initial and incremental load: the period (--from / --to) selects the source rows, --csv the version of the csv files:
@@ -37,6 +40,7 @@ E = ETL_DIR / "etl"
 STEPS = {
     "link_source":      ("create_link_to_data_source.sql", "master", "extract", "linked server MARBLESRC to the source database MarbleGuestRequest", True),
     "extract":          ("create_load_temporary_tables_from_data_sources.sql", DW_DB, "extract", "hotel_data.csv (branches, employees) -> temporary tables temp_*", True),
+    "disable_dimensions": ("disable_constraints_dimensions.sql", DW_DB, "dimensions", "disable constraints / nonclustered indexes of the dimensions", False),
     "time":             ("create_load_time_dimension.sql", DW_DB, "dimensions", "dimension TIME", True),
     "date":             ("create_load_date_dimension.sql", DW_DB, "dimensions", "dimension DATE", True),
     "junk":             ("create_load_junk_dimension.sql", DW_DB, "dimensions", "dimension JUNK", True),
@@ -46,6 +50,15 @@ STEPS = {
     "load_guest":       ("load_guest_dimension.sql", DW_DB, "dimensions", "dimension GUEST (SCD2, IsCurrent)", True),
     "load_employee":    ("load_employee_dimension.sql", DW_DB, "dimensions", "dimension EMPLOYEE (SCD2, ValidFrom / ValidTo / IsCurrent)", True),
     "load_employee_hierarchy": ("load_employee_hierarchy_bridge.sql", DW_DB, "dimensions", "BRIDGE_EMPLOYEE_HIERARCHY (rebuilt)", True),
+    "create_clustered_dimensions":    ("create_clustered_indexes_dimensions.sql", DW_DB, "dimensions", "clustered indexes (primary keys) of the dimensions", False),
+    "create_nonclustered_dimensions": ("create_nonclustered_indexes_dimensions.sql", DW_DB, "dimensions", "nonclustered indexes of the dimensions", False),
+    "create_foreign_keys_dimensions": ("create_foreign_keys_dimensions.sql", DW_DB, "dimensions", "foreign keys of the dimensions (bridge -> EMPLOYEE)", False),
+    "enable_dimensions":              ("enable_constraints_dimensions.sql", DW_DB, "dimensions", "enable and validate the constraints of the dimensions", False),
+    "disable_facts":                  ("disable_constraints_facts.sql", DW_DB, "facts", "disable constraints / nonclustered indexes of the facts", False),
+    "create_columnstore_facts":       ("create_clustered_columnstore_index_facts.sql", DW_DB, "facts", "clustered columnstore indexes + primary keys of the facts", True),
+    "create_nonclustered_facts":      ("create_nonclustered_indexes_facts.sql", DW_DB, "facts", "nonclustered indexes of the facts", False),
+    "create_foreign_keys_facts":      ("create_foreign_keys_facts.sql", DW_DB, "facts", "foreign keys of the facts", False),
+    "enable_facts":                   ("enable_constraints_facts.sql", DW_DB, "facts", "enable and validate the constraints of the facts", False),
     "delete_temporary": ("delete_temporary_tables.sql", DW_DB, "cleanup", "drop the temporary tables temp_*", True),
 }
 GROUPS = ["extract", "dimensions", "facts", "flat", "cleanup"]
