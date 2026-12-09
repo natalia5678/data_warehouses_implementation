@@ -10,6 +10,7 @@ MarbleGuestRequest is read directly through a linked server, the csv files are l
 The default pipeline (run `--list-steps` to see it with the files):
     extract       the linked server to MarbleGuestRequest + the temporary tables with the two csv files of hotel_data.csv
     dimensions    TIME, DATE, JUNK (only when missing) -> HOTEL_BRANCH, ROOM, STAY_PROFILE
+                  -> GUEST (SCD2), EMPLOYEE (SCD2) -> BRIDGE_EMPLOYEE_HIERARCHY
     cleanup       drops the temporary tables (skipped with --keep_temporary_tables)
 
 Initial and incremental load: the period (--from / --to) selects the source rows, --csv the version of the csv files:
@@ -42,6 +43,9 @@ STEPS = {
     "load_hotel_branch": ("load_hotel_branch_dimension.sql", DW_DB, "dimensions", "dimension HOTEL_BRANCH", True),
     "load_room":        ("load_room_dimension.sql", DW_DB, "dimensions", "dimension ROOM", True),
     "load_stay_profile": ("load_stay_profile_dimension.sql", DW_DB, "dimensions", "dimension STAY_PROFILE", True),
+    "load_guest":       ("load_guest_dimension.sql", DW_DB, "dimensions", "dimension GUEST (SCD2, IsCurrent)", True),
+    "load_employee":    ("load_employee_dimension.sql", DW_DB, "dimensions", "dimension EMPLOYEE (SCD2, ValidFrom / ValidTo / IsCurrent)", True),
+    "load_employee_hierarchy": ("load_employee_hierarchy_bridge.sql", DW_DB, "dimensions", "BRIDGE_EMPLOYEE_HIERARCHY (rebuilt)", True),
     "delete_temporary": ("delete_temporary_tables.sql", DW_DB, "cleanup", "drop the temporary tables temp_*", True),
 }
 GROUPS = ["extract", "dimensions", "facts", "flat", "cleanup"]
