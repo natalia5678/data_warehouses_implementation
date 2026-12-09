@@ -12,7 +12,7 @@ The default pipeline (run `--list-steps` to see it with the files):
     dimensions    disable constraints/indexes -> TIME, DATE, JUNK (only when missing) -> HOTEL_BRANCH, ROOM, STAY_PROFILE
                   -> GUEST (SCD2), EMPLOYEE (SCD2) -> BRIDGE_EMPLOYEE_HIERARCHY
                   -> clustered indexes -> nonclustered indexes -> foreign keys -> enable constraints
-    facts         disable constraints/indexes -> clustered columnstore indexes -> nonclustered indexes -> foreign keys
+    facts         disable constraints/indexes -> STAY_FACT, GUEST_REQUEST -> clustered columnstore indexes -> nonclustered indexes -> foreign keys
                   -> enable constraints (the partitioned layout of dw_creation_scripts/with_partitions is detected)
     cleanup       drops the temporary tables (skipped with --keep_temporary_tables)
 
@@ -55,6 +55,8 @@ STEPS = {
     "create_foreign_keys_dimensions": ("create_foreign_keys_dimensions.sql", DW_DB, "dimensions", "foreign keys of the dimensions (bridge -> EMPLOYEE)", False),
     "enable_dimensions":              ("enable_constraints_dimensions.sql", DW_DB, "dimensions", "enable and validate the constraints of the dimensions", False),
     "disable_facts":                  ("disable_constraints_facts.sql", DW_DB, "facts", "disable constraints / nonclustered indexes of the facts", False),
+    "load_stay":                      ("load_stay_fact.sql", DW_DB, "facts", "fact STAY_FACT", True),
+    "load_guest_request":             ("load_guest_request_fact.sql", DW_DB, "facts", "fact GUEST_REQUEST", True),
     "create_columnstore_facts":       ("create_clustered_columnstore_index_facts.sql", DW_DB, "facts", "clustered columnstore indexes + primary keys of the facts", True),
     "create_nonclustered_facts":      ("create_nonclustered_indexes_facts.sql", DW_DB, "facts", "nonclustered indexes of the facts", False),
     "create_foreign_keys_facts":      ("create_foreign_keys_facts.sql", DW_DB, "facts", "foreign keys of the facts", False),
