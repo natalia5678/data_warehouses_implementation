@@ -15,9 +15,34 @@ services:
       - mssql_data:/var/opt/mssql
       # Sample data for the 03_ bulk-load scripts (BULK INSERT ... FROM '/dw_data/bulk/<TABLE>.csv').
       - ./bulk:/dw_data/bulk:ro
+      # ETL: raw source files (N.hotel_branches.csv, N.hotel_employees.csv) and the ETL scripts, so that sqlcmd running inside
+      # the container (see etl_process_scripts/orchestration) can read them (BULK INSERT, sqlcmd -i).
+      - ./data_sources:/dw_data/sources:ro
+      - ./etl_process_scripts:/dw_data/etl_process_scripts:ro
     ports:
       # Maps host port 1433 to container port 1433, the default SQL Server port.
       - "1433:1433"
+    networks:
+      - data-net
+
+  # Separate SQL Server instance with the SOURCE database MarbleGuestRequest (the hotel's operational system). The data
+  # warehouse (container "mssql-db") reads it through a linked server, exactly as it would read a remote production system.
+  mssql-source-db:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    container_name: mssql-source-db
+    environment:
+      ACCEPT_EULA: "Y"
+      # Same password as the warehouse instance (local development setup).
+      MSSQL_SA_PASSWORD: "Kaladin123@kaladin!"
+    volumes:
+      # Separate volume: the source system keeps its own files.
+      - mssql_source_data:/var/opt/mssql
+      # The dumps (N.MarbleGuestRequest.sql, executed by sqlcmd :r) and the ETL scripts.
+      - ./data_sources:/dw_data/sources:ro
+      - ./etl_process_scripts:/dw_data/etl_process_scripts:ro
+    ports:
+      # Host port 1434 -> container port 1433 (1433 is used by the warehouse instance).
+      - "1434:1433"
     networks:
       - data-net
 
@@ -58,8 +83,10 @@ services:
       - data-net
 
 volumes:
-  # Persistent storage for SQL Server data.
+  # Persistent storage for SQL Server data (data warehouse instance).
   mssql_data:
+  # Persistent storage of the source-system instance.
+  mssql_source_data:
 
 networks:
   data-net:

@@ -4,9 +4,9 @@ The scripts assume that Docker is already running with the containers from docke
     mssql-db          SQL Server with the data warehouse MarbleGuestRequestDW (the temporary tables temp_* of the ETL live there too)
     mssql-source-db   SQL Server with the source database MarbleGuestRequest (the operational hotel system)
 Nothing here starts, stops or creates containers.
-sqlcmd runs INSIDE the containers; the folders etl_processing and data_sources are mounted there (see docker-compose.yml):
-    ./etl_processing -> /dw_data/etl_processing
-    ./data_sources   -> /dw_data/sources
+sqlcmd runs INSIDE the containers; the folders etl_process_scripts and data_sources are mounted there (see docker-compose.yml):
+    ./etl_process_scripts -> /dw_data/etl_process_scripts
+    ./data_sources        -> /dw_data/sources
 """
 import os
 import subprocess
@@ -14,9 +14,9 @@ import sys
 import time
 from pathlib import Path
 
-ETL_DIR = Path(__file__).resolve().parent.parent.parent    # .../etl_processing (parent of orchestration/)
+ETL_DIR = Path(__file__).resolve().parent.parent.parent    # .../etl_process_scripts (parent of orchestration/)
 ROOT = ETL_DIR.parent                                      # repository root
-SOURCES = ROOT / "data_sources"                            # snapshots T1/, T2/, ... + MarbleGuestRequest-schema.sql
+SOURCES = ROOT / "data_sources"                            # N.MarbleGuestRequest.sql, N.hotel_*.csv, MarbleGuestRequest_schema.sql
 SQLCMD = "/opt/mssql-tools18/bin/sqlcmd"
 DEFAULT_PASSWORD = os.environ.get("MSSQL_SA_PASSWORD", "Kaladin123@kaladin!")
 
@@ -44,16 +44,10 @@ def add_connection_args(ap, source=False):
     ap.add_argument("--sa-password", default=DEFAULT_PASSWORD, help="password of the sa login (env MSSQL_SA_PASSWORD)")
 
 
-def snapshots():
-    """Names of the snapshot folders in data_sources/ (T1, T2, ...), sorted by their number."""
-    found = [p.name for p in SOURCES.glob("T*") if p.is_dir() and p.name[1:].isdigit()]
-    return sorted(found, key=lambda n: int(n[1:]))
-
-
 def container_path(p) -> str:
     """Host path -> path inside the containers (see the mounts in docker-compose.yml)."""
     rel = Path(p).resolve().relative_to(ROOT).as_posix()
-    if rel.startswith("etl_processing/"):
+    if rel.startswith("etl_process_scripts/"):
         return "/dw_data/" + rel
     if rel.startswith("data_sources/"):
         return CONTAINER_SOURCES + "/" + rel[len("data_sources/"):]

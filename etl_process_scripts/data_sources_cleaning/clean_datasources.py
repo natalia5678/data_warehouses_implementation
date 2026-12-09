@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Removes all data from the source database MarbleGuestRequest (container mssql-source-db). The database and its tables stay.
 
-Runs clean_db_marble.sql. Docker and the container must already be running; nothing is created or dropped.
+Runs clean_database_marble_guest_request.sql. Docker and the container must already be running; nothing is created or dropped.
 
     python data_sources_cleaning/clean_datasources.py
 """
@@ -26,7 +26,7 @@ def main():
         server.check()
         if not server.database_exists(SOURCE_DB):
             raise EtlError(f"The database {SOURCE_DB} does not exist in the source container.")
-        server.run_file(HERE / "clean_db_marble.sql", SOURCE_DB, show=True, title=f"remove the data from all {SOURCE_DB} tables")
+        server.run_file(HERE / "clean_database_marble_guest_request.sql", SOURCE_DB, show=True, title=f"remove the data from all {SOURCE_DB} tables")
 
     main_wrapper(run)
 

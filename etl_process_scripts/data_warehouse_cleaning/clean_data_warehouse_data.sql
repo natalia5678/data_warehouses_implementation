@@ -36,7 +36,6 @@ FROM sys.objects AS o
 WHERE o.type = 'U' AND o.is_ms_shipped = 0 AND o.name NOT LIKE N'temp[_]%';
 
 -- temporary tables left by an ETL run (--keep_temporary_tables) are dropped, not truncated
-DECLARE @droptemp NVARCHAR(MAX) = N'';
 SELECT @droptemp += N'DROP TABLE ' + QUOTENAME(SCHEMA_NAME(schema_id)) + N'.' + QUOTENAME(name) + N';' + CHAR(10)
 FROM sys.tables WHERE name LIKE N'temp[_]%';
 
