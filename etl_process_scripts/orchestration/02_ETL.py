@@ -12,8 +12,9 @@ The default pipeline (run `--list-steps` to see it with the files):
     dimensions    disable constraints/indexes -> TIME, DATE, JUNK (only when missing) -> HOTEL_BRANCH, ROOM, STAY_PROFILE
                   -> GUEST (SCD2), EMPLOYEE (SCD2) -> BRIDGE_EMPLOYEE_HIERARCHY
                   -> clustered indexes -> nonclustered indexes -> foreign keys -> enable constraints
-    facts         disable constraints/indexes -> STAY_FACT, GUEST_REQUEST -> clustered columnstore indexes -> nonclustered indexes -> foreign keys
-                  -> enable constraints (the partitioned layout of dw_creation_scripts/with_partitions is detected)
+    facts         disable constraints/indexes -> STAY_FACT, GUEST_REQUEST -> clustered columnstore indexes -> nonclustered indexes
+                  -> foreign keys -> enable constraints (the partitioned layout of dw_creation_scripts/with_partitions is detected)
+    flat          FLAT_TABLE, FLAT_TABLE2 rebuilt from the views FlatTable, FlatTable2
     cleanup       drops the temporary tables (skipped with --keep_temporary_tables)
 
 Initial and incremental load: the period (--from / --to) selects the source rows, --csv the version of the csv files:
@@ -61,6 +62,7 @@ STEPS = {
     "create_nonclustered_facts":      ("create_nonclustered_indexes_facts.sql", DW_DB, "facts", "nonclustered indexes of the facts", False),
     "create_foreign_keys_facts":      ("create_foreign_keys_facts.sql", DW_DB, "facts", "foreign keys of the facts", False),
     "enable_facts":                   ("enable_constraints_facts.sql", DW_DB, "facts", "enable and validate the constraints of the facts", False),
+    "flat_table":                     ("load_flat_table.sql", DW_DB, "flat", "flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)", True),
     "delete_temporary": ("delete_temporary_tables.sql", DW_DB, "cleanup", "drop the temporary tables temp_*", True),
 }
 GROUPS = ["extract", "dimensions", "facts", "flat", "cleanup"]

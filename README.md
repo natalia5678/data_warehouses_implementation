@@ -22,12 +22,15 @@ The project structure, the load approach and the index pipeline follow the cours
 
 ## Project layout
 
-- `docker-compose.yml` – SQL Server 2025 and Cube services.
+- `docker-compose.yml` – SQL Server 2025 (warehouse `mssql-db`, source database `mssql-source-db`) and Cube services.
 - `bulk/` – sample CSV files loaded by the `03_` scripts (mounted at `/dw_data/bulk` in the SQL Server container).
 - `dw_creation_scripts/without_partitions/` – warehouse without partitioning.
 - `dw_creation_scripts/with_partitions/` – warehouse with monthly partitions of both fact tables and both flat tables.
 - `cube/schema/` – Cube semantic model.
 - `queries/` – Cube Playground queries (JSON) and their SQL cross-check.
+- `data_sources/` – the source data for the ETL: the `MarbleGuestRequest` database (schema and INSERT snapshots) and
+  `hotel_data.csv` (two csv files per snapshot).
+- `etl_process_scripts/` – the ETL process (Python orchestration and T-SQL scripts), see [ETL](#etl).
 
 ## Sample data (`bulk/`)
 
@@ -65,7 +68,8 @@ Scenarios included in the sample (November 2024 – February 2025; the "current 
 
 - Docker and Docker Compose.
 - A SQL Server client that supports `GO` batches (SQL Server Management Studio, Azure Data Studio or `sqlcmd`).
-- Free local ports 1433 and 4000.
+- Free local ports 1433, 1434 (source database for the ETL) and 4000.
+- Python 3 (standard library only) for the ETL.
 
 ### Start the services
 
@@ -135,6 +139,22 @@ semantic layer design, plus:
 
 `06_` materializes them as `dbo.FLAT_TABLE` / `dbo.FLAT_TABLE2`. It loads the history, builds the ordered CCI, appends
 the 2025 increment and runs `REORGANIZE`.
+
+## ETL
+
+The ETL process (initial and incremental load) reads the source database `MarbleGuestRequest` (container
+`mssql-source-db`, port 1434) through a linked server and the two csv files of `hotel_data.csv`, and loads the warehouse
+created by either variant of `dw_creation_scripts/` (without the `03_` sample load; the ETL creates the keys and indexes of
+the `04_` scripts itself). The run procedure, every step and every flag are described in
+[`etl_process_scripts/README.md`](etl_process_scripts/README.md). In short, from the `etl_process_scripts` folder:
+
+```powershell
+python orchestration/00_clean_data_warehouse.py
+python orchestration/01_load_data_into_data_sources.py 1.MarbleGuestRequest.sql
+python orchestration/02_ETL.py --to 2024-12-31 --csv 1        # initial load
+python orchestration/01_load_data_into_data_sources.py 2.MarbleGuestRequest.sql
+python orchestration/02_ETL.py --from 2025-01-01 --csv 2      # incremental load
+```
 
 ## Semantic layer (Cube)
 
