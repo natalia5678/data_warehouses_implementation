@@ -25,15 +25,22 @@
    python orchestration/02_ETL.py --to 2024-12-31 --csv 1
    ```
    (initial load T1: `--to 2024-12-31 --csv 1` | incremental load T2: `--from 2025-01-01 --csv 2`)
+4. Run `orchestration/03_verify.py`, which runs the `.sql` scripts from the `verification` folder described below. These scripts check the loaded warehouse against the source and against its own rules:
+   ```powershell
+   python orchestration/03_verify.py
+   ```
 
 The whole initial + incremental scenario:
 ```powershell
 python orchestration/00_clean_data_warehouse.py
 python orchestration/01_load_data_into_data_sources.py 1.MarbleGuestRequest.sql
 python orchestration/02_ETL.py --to 2024-12-31 --csv 1
+python orchestration/03_verify.py --to 2024-12-31
 python orchestration/01_load_data_into_data_sources.py 2.MarbleGuestRequest.sql
 python orchestration/02_ETL.py --from 2025-01-01 --csv 2
+python orchestration/03_verify.py
 ```
+The reports of this scenario on both layouts of the warehouse are in `docs/verification/`.
 
 ## Procedure for cleaning the source database
 
@@ -86,6 +93,21 @@ The generated source data is split into two snapshots, cut off at 2024-12-31 23:
 
 The same pipeline serves an empty warehouse and a loaded one, and both layouts of `dw_creation_scripts/` (the partitioned
 one is detected). Running the same period again inserts no rows.
+
+## Verification of the loaded data warehouse (folder `verification/`)
+
+Every check prints one line: `PASS` (the expected value holds), `FAIL` (it does not; the expected value is shown) or `INFO` (a
+number or a listing for the documentation). The source is read through the linked server MARBLESRC.
+
+| Script | What it checks |
+|---|---|
+| `check_row_counts.sql` | facts of the period = source stays checked out / requests logged in it; every stay of the period has a profile; ROOM, HOTEL_BRANCH, GUEST, EMPLOYEE hold every source row |
+| `check_reference_dimensions.sql` | TIME (24 hours, TimeOfDay), DATE (whole years, no gaps, day-of-week numbers), JUNK (12 categories, all source categories); all three equal the Task 4 samples `bulk/TIME.csv`, `bulk/DATE.csv`, `bulk/JUNK.csv` |
+| `check_scd2_dimensions.sql` | GUEST and EMPLOYEE: one current version per business key, the latest one; EMPLOYEE validity without overlaps or gaps, open end 9999-12-31, WorkExperience and AgeCategory of each version, names equal the source; the history of EMP0101 |
+| `check_bridge.sql` | the depth-0 row of every version, IsTopFlag / IsBottomFlag, only Head Managers on top, every version reaches a Head Manager; the subordinates of EMP0101's versions |
+| `check_facts.sql` | every fact row of the period against the source (each key translated back to its business key, each measure recomputed); the employee version of each request; the partitioning columns |
+| `check_constraints_and_indexes.sql` | the 38 indexes and 16 foreign keys of the `04_` scripts exist, nothing disabled, every constraint trusted; partition-aligned fact indexes on the partitioned layout |
+| `check_flat_tables.sql` | FLAT_TABLE / FLAT_TABLE2 have one row per fact row and equal the views; no uncompressed row groups |
 
 ## Detailed description of running the Python scripts
 
@@ -162,6 +184,22 @@ one is detected). Running the same period again inserts no rows.
 > python orchestration/02_ETL.py --skip flat
 > python orchestration/02_ETL.py --keep_temporary_tables                              # leave the temp_ tables for inspection
 > ```
+
+### Verification
+
+> ```powershell
+> python orchestration/03_verify.py
+> ```
+>
+> Runs the SQL scripts of the `verification` folder and prints their PASS / FAIL / INFO lines. Ends with an error (exit code 1) when any check fails.
+>
+> | Flag | Meaning |
+> |---|---|
+> | `--from YYYY-MM-DD`, `--to YYYY-MM-DD` | compare the facts of this period with the source (default: everything); use the loaded period when the source holds more data than the warehouse |
+> | `--checks A B` | run only these checks: `row_counts`, `reference_dimensions`, `scd2_dimensions`, `bridge`, `facts`, `constraints_and_indexes`, `flat_tables` |
+> | `--save FILE` | also write the report to this file |
+> | `--dw-container NAME` | container with the warehouse (default `mssql-db`) |
+> | `--sa-password PASSWORD` | password of the sa login |
 
 ## Temporary tables (`temp_`)
 

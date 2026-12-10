@@ -1,0 +1,14 @@
+
+=== Data source MarbleGuestRequest (mssql-source-db): 2.MarbleGuestRequest.sql
+  ok  load 2.MarbleGuestRequest.sql  (5.3s)
+      Table Rows
+      ----- ----
+      BRANCH 100
+      EMPLOYEE 5050
+      GUEST 20000
+      ROOM 14200
+      STAY 100000
+      REQUEST 159517
+      SURVEY 100000
+
+Done (6s)

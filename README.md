@@ -154,7 +154,10 @@ python orchestration/01_load_data_into_data_sources.py 1.MarbleGuestRequest.sql
 python orchestration/02_ETL.py --to 2024-12-31 --csv 1        # initial load
 python orchestration/01_load_data_into_data_sources.py 2.MarbleGuestRequest.sql
 python orchestration/02_ETL.py --from 2025-01-01 --csv 2      # incremental load
+python orchestration/03_verify.py                             # verification (PASS / FAIL per check)
 ```
+
+The verification reports of this scenario on both warehouse layouts are in `docs/verification/`.
 
 ## Semantic layer (Cube)
 

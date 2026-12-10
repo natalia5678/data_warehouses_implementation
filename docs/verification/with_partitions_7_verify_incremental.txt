@@ -1,0 +1,96 @@
+Verification of MarbleGuestRequestDW, period 1900-01-01 .. 9999-12-31
+
+== row counts: source vs warehouse  [check_row_counts.sql]
+PASS  STAY_FACT rows = source stays checked out in the period: 100000
+PASS  GUEST_REQUEST rows = source requests logged in the period: 159517
+PASS  STAY_PROFILE: stays of the period without a profile: 0
+PASS  STAY_PROFILE: profiles of stays unknown in the source: 0
+PASS  ROOM rows = source rooms: 14200
+PASS  HOTEL_BRANCH rows = source branches: 100
+PASS  GUEST: distinct GuestID = source guests: 20000
+PASS  EMPLOYEE: distinct EmployeeID = source employees: 5050
+INFO  rows in the warehouse: STAY_FACT 100000, GUEST_REQUEST 159517, STAY_PROFILE 100000, ROOM 14200, HOTEL_BRANCH 100, GUEST 20413, EMPLOYEE 6144, BRIDGE_EMPLOYEE_HIERARCHY 20234, DATE 1096, TIME 24, JUNK 12
+
+== TIME, DATE, JUNK (and the Task 4 samples bulk/*.csv)  [check_reference_dimensions.sql]
+PASS  TIME rows: 24
+PASS  TIME distinct hours 0-23: 24
+PASS  TIME rows with Id_Time <> Hour: 0
+PASS  TIME rows with a wrong TimeOfDay (Morning 6-11, Afternoon 12-16, Evening 17-21, Night 22-5): 0
+PASS  TIME rows differing from bulk/TIME.csv (both directions): 0
+INFO  DATE range: 2023-01-01 .. 2025-12-31, 1096 days
+PASS  DATE days missing inside the range (gaps): 0
+PASS  DATE duplicated days: 0
+PASS  DATE covers whole years (starts on 1 January, ends on 31 December): 1
+PASS  DATE rows with wrong Year / MonthNo / DayOfWeekNo (Monday = 1, independent of DATEFIRST): 0
+PASS  DATE rows with WorkingDay = working day on a Saturday / Sunday: 0
+INFO  DATE days compared with bulk/DATE.csv (the common range): 1096
+PASS  DATE days differing from bulk/DATE.csv in any column: 0
+PASS  DATE: days of bulk/DATE.csv missing in DATE (the range of the warehouse): 0
+PASS  JUNK rows: 12
+PASS  JUNK: source request categories missing in JUNK: 0
+PASS  JUNK rows differing from bulk/JUNK.csv (both directions): 0
+
+== SCD2 dimensions GUEST and EMPLOYEE  [check_scd2_dimensions.sql]
+INFO  GUEST versions (rows) / guests with more than one version: 20413 / 413
+PASS  GUEST: guests without exactly one current version: 0
+PASS  GUEST: current version is not the newest version of the guest: 0
+PASS  GUEST: versions identical to the previous version (no tracked attribute changed): 0
+PASS  GUEST: current versions differing from the source (names, email, phone, date of birth): 0
+INFO  EMPLOYEE versions (rows) / employees with more than one version / employees with more than one position: 6144 / 1094 / 1
+PASS  EMPLOYEE: employees without exactly one current version: 0
+PASS  EMPLOYEE: current flag not on the latest version: 0
+PASS  EMPLOYEE: current versions not open (ValidTo <> 9999-12-31) or closed versions open: 0
+PASS  EMPLOYEE: versions with ValidFrom > ValidTo: 0
+PASS  EMPLOYEE: consecutive versions overlapping or leaving a gap (ValidTo <> next ValidFrom - 1 day): 0
+PASS  EMPLOYEE: WorkExperience not the band of ValidFrom - DateOfAcceptance (1 and 5 years): 0
+PASS  EMPLOYEE: AgeCategory not the age band on ValidFrom: 0
+PASS  EMPLOYEE: NameAndSurname <> FirstName + space + LastName: 0
+PASS  EMPLOYEE: versions whose names differ from the source: 0
+INFO  EMP0101 version Id_Employee 164: Receptionist, up to one year, accepted 2024-09-07, valid 2024-09-07 .. 2025-01-01, IsCurrent 0
+INFO  EMP0101 version Id_Employee 5475: Head Manager, up to one year, accepted 2025-01-02, valid 2025-01-02 .. 9999-12-31, IsCurrent 1
+
+== BRIDGE_EMPLOYEE_HIERARCHY  [check_bridge.sql]
+INFO  bridge rows / maximal depth / top (Head Manager) versions: 20234 / 2 / 175
+PASS  EMPLOYEE versions without their depth-0 row: 0
+PASS  bridge rows referring to a missing EMPLOYEE version: 0
+PASS  rows with a wrong IsTopFlag (1 <=> the manager has no boss): 0
+PASS  rows with a wrong IsBottomFlag (1 <=> the employee has no subordinates): 0
+PASS  top managers that are not Head Manager versions: 0
+PASS  Head Manager versions that have a boss: 0
+PASS  EMPLOYEE versions that reach no top manager: 0
+INFO  EMP0101 version Id_Employee 164 (Receptionist, valid 2024-09-07 .. 2025-01-01): direct subordinate versions 4, boss versions 1, top no
+INFO  EMP0101 version Id_Employee 5475 (Head Manager, valid 2025-01-02 .. 9999-12-31): direct subordinate versions 8, boss versions 0, top yes
+
+== facts STAY_FACT and GUEST_REQUEST against the source  [check_facts.sql]
+PASS  STAY_FACT rows of the period differing from the source in any key or measure: 0
+PASS  STAY_FACT: source stays of the period missing in the fact: 0
+PASS  STAY_FACT: rows of the period not in the source: 0
+INFO  STAY_FACT: rows pointing to a guest version closed by a later run (SCD2 history, facts are not updated): 1693
+PASS  GUEST_REQUEST rows of the period differing from the source in any key or measure: 0
+PASS  GUEST_REQUEST: source requests of the period missing in the fact: 0
+PASS  GUEST_REQUEST: rows of the period not in the source: 0
+PASS  GUEST_REQUEST: requests with a valid employee version on their date but another version used: 0
+PASS  GUEST_REQUEST: requests outside every version not given the earliest version: 0
+INFO  GUEST_REQUEST: requests dated before the first version of their employee (nearest version used; data issue): 117073
+PASS  STAY_FACT.CheckoutDate <> date of Id_CheckoutDate: 0
+PASS  GUEST_REQUEST.RequestDate <> date of Id_RequestDate: 0
+
+== keys, constraints and indexes  [check_constraints_and_indexes.sql]
+PASS  indexes of the 04_ scripts missing (of 38): 0
+PASS  disabled indexes: 0
+PASS  foreign keys of the 04_ scripts missing (of 16): 0
+PASS  foreign keys disabled or not trusted: 0
+PASS  check constraints disabled or not trusted (of 32): 0
+PASS  partitioned layout: indexes of the facts not on PS_MONTHLY_DATE: 0
+
+== flat tables FLAT_TABLE and FLAT_TABLE2  [check_flat_tables.sql]
+PASS  FLAT_TABLE rows = STAY_FACT rows: 100000
+PASS  FLAT_TABLE2 rows = GUEST_REQUEST rows: 159517
+PASS  FLAT_TABLE rows not in the view FlatTable: 0
+PASS  FlatTable rows not in FLAT_TABLE: 0
+PASS  FLAT_TABLE2 rows not in the view FlatTable2: 0
+PASS  FlatTable2 rows not in FLAT_TABLE2: 0
+PASS  uncompressed row groups in CCI_FLAT_TABLE / CCI_FLAT_TABLE2: 0
+INFO  FLAT_TABLE2 requests without HotelManager / without DepartmentManager on their date: 60732 / 85935
+
+all checks PASSED

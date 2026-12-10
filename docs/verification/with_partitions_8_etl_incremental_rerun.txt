@@ -1,0 +1,118 @@
+
+=== ETL -> MarbleGuestRequestDW (mssql-db)   steps: link_source, extract, disable_dimensions, time, date, junk, load_hotel_branch, load_room, load_stay_profile, load_guest, load_employee, load_employee_hierarchy, create_clustered_dimensions, create_nonclustered_dimensions, create_foreign_keys_dimensions, enable_dimensions, disable_facts, load_stay, load_guest_request, create_columnstore_facts, create_nonclustered_facts, create_foreign_keys_facts, enable_facts, flat_table, delete_temporary
+  period 2025-01-01 .. 9999-12-31,  csv files 2.hotel_branches.csv / 2.hotel_employees.csv
+
+=== extract
+  ok  linked server MARBLESRC to the source database MarbleGuestRequest  [create_link_to_data_source.sql]  (0.4s)
+      StaysInSource RequestsInSource
+      ------------- ----------------
+      100000 159517
+  ok  hotel_data.csv (branches, employees) -> temporary tables temp_*  [create_load_temporary_tables_from_data_sources.sql]  (0.4s)
+      File Rows
+      ---- ----
+      2.hotel_branches.csv 100
+      2.hotel_employees.csv 5051
+      EmployeeWithSeveralRows Rows
+      ----------------------- ----
+      EMP0101 2
+
+=== dimensions
+  ok  disable constraints / nonclustered indexes of the dimensions  [disable_constraints_dimensions.sql]  (0.3s)
+  --  dimension TIME: already complete, skipped (use --force-reference to run it anyway)
+  --  dimension DATE: already complete, skipped (use --force-reference to run it anyway)
+  --  dimension JUNK: already complete, skipped (use --force-reference to run it anyway)
+  ok  dimension HOTEL_BRANCH  [load_hotel_branch_dimension.sql]  (0.3s)
+      Step RowsAffected
+      ---- ------------
+      DIM HOTEL_BRANCH: rows inserted 0
+      DIM HOTEL_BRANCH: source rows differing from the warehouse (not changed) 0
+      DIM HOTEL_BRANCH: rows in total 100
+  ok  dimension ROOM  [load_room_dimension.sql]  (0.4s)
+      Step RowsAffected
+      ---- ------------
+      DIM ROOM: rows inserted 0
+      DIM ROOM: source rows differing from the warehouse (not changed) 0
+      DIM ROOM: rows in total 14200
+  ok  dimension STAY_PROFILE  [load_stay_profile_dimension.sql]  (0.9s)
+      Step RowsAffected
+      ---- ------------
+      DIM STAY_PROFILE: stays of the period 20362
+      DIM STAY_PROFILE: rows inserted 0
+      DIM STAY_PROFILE: source rows differing from the warehouse (not changed) 0
+      DIM STAY_PROFILE: rows in total 100000
+  ok  dimension GUEST (SCD2, IsCurrent)  [load_guest_dimension.sql]  (0.7s)
+      Step RowsAffected
+      ---- ------------
+      DIM GUEST: reference date 2025-04-06 NULL
+      DIM GUEST: new guests inserted 0
+      DIM GUEST: new versions of changed guests (old version IsCurrent = 0) 0
+      DIM GUEST: rows in total 20413
+      DIM GUEST: current rows 20000
+  ok  dimension EMPLOYEE (SCD2, ValidFrom / ValidTo / IsCurrent)  [load_employee_dimension.sql]  (0.6s)
+      Step RowsAffected
+      ---- ------------
+      DIM EMPLOYEE: reference date 2025-04-06 NULL
+      DIM EMPLOYEE: new versions inserted 0
+      DIM EMPLOYEE: versions of earlier runs closed by a new version (ValidTo, IsCurrent = 0) 0
+      DIM EMPLOYEE: versions differing from the csv (not changed) 0
+      DIM EMPLOYEE: versions not derivable from this csv (an older csv or a later period was loaded before) 0
+      DIM EMPLOYEE: employees whose names differ between MarbleGuestRequest.EMPLOYEE and the csv 0
+      DIM EMPLOYEE: versions in total 6144
+      DIM EMPLOYEE: employees 5050
+      DIM EMPLOYEE: current versions 5050
+      EmployeeID Role WorkExperience ValidFrom ValidTo IsCurrent
+      ---------- ---- -------------- --------- ------- ---------
+      EMP0101 Receptionist up to one year 2024-09-07 2025-01-01 0
+      EMP0101 Head Manager up to one year 2025-01-02 9999-12-31 1
+  ok  BRIDGE_EMPLOYEE_HIERARCHY (rebuilt)  [load_employee_hierarchy_bridge.sql]  (0.7s)
+      Step RowsAffected
+      ---- ------------
+      BRIDGE: rows inserted (table rebuilt) 20234
+      BRIDGE: direct edges (overlapping validity) 7128
+      BRIDGE: direct edges to the boss's earliest version (no overlapping boss version) 38
+      BRIDGE: top manager versions (no boss) 175
+      BRIDGE: maximum depth 2
+      BRIDGE: versions that reach no top manager (must be 0) 0
+  ok  clustered indexes (primary keys) of the dimensions  [create_clustered_indexes_dimensions.sql]  (0.3s)
+  ok  nonclustered indexes of the dimensions  [create_nonclustered_indexes_dimensions.sql]  (0.4s)
+  ok  foreign keys of the dimensions (bridge -> EMPLOYEE)  [create_foreign_keys_dimensions.sql]  (0.3s)
+  ok  enable and validate the constraints of the dimensions  [enable_constraints_dimensions.sql]  (0.4s)
+
+=== facts
+  ok  disable constraints / nonclustered indexes of the facts  [disable_constraints_facts.sql]  (0.3s)
+  ok  fact STAY_FACT  [load_stay_fact.sql]  (0.4s)
+      Step RowsAffected
+      ---- ------------
+      FACT STAY_FACT: rows inserted 0
+      FACT STAY_FACT: rows in total 100000
+  ok  fact GUEST_REQUEST  [load_guest_request_fact.sql]  (0.6s)
+      Step RowsAffected
+      ---- ------------
+      FACT GUEST_REQUEST: rows inserted 0
+      FACT GUEST_REQUEST: requests dated outside every version of their employee (nearest version used) 0
+      FACT GUEST_REQUEST: rows in total 159517
+  ok  clustered columnstore indexes + primary keys of the facts  [create_clustered_columnstore_index_facts.sql]  (0.4s)
+      STAY_FACT_Layout GUEST_REQUEST_Layout
+      ---------------- --------------------
+      partitioned (PS_MONTHLY_DATE) partitioned (PS_MONTHLY_DATE)
+  ok  nonclustered indexes of the facts  [create_nonclustered_indexes_facts.sql]  (2.4s)
+  ok  foreign keys of the facts  [create_foreign_keys_facts.sql]  (0.3s)
+  ok  enable and validate the constraints of the facts  [enable_constraints_facts.sql]  (0.9s)
+
+=== flat
+  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (28.3s)
+      Step RowsAffected
+      ---- ------------
+      FLAT_TABLE: rows 100000
+      FLAT_TABLE2: rows 159517
+
+=== cleanup
+  ok  drop the temporary tables temp_*  [delete_temporary_tables.sql]  (0.3s)
+      Step Count
+      ---- -----
+      temporary tables dropped 2
+      TemporaryTablesLeft
+      -------------------
+      0
+
+Done (41s)
