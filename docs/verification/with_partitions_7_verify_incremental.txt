@@ -9,7 +9,7 @@ PASS  ROOM rows = source rooms: 14200
 PASS  HOTEL_BRANCH rows = source branches: 100
 PASS  GUEST: distinct GuestID = source guests: 20000
 PASS  EMPLOYEE: distinct EmployeeID = source employees: 5050
-INFO  rows in the warehouse: STAY_FACT 100000, GUEST_REQUEST 159517, STAY_PROFILE 100000, ROOM 14200, HOTEL_BRANCH 100, GUEST 20413, EMPLOYEE 6144, BRIDGE_EMPLOYEE_HIERARCHY 20234, DATE 1096, TIME 24, JUNK 12
+INFO  rows in the warehouse: STAY_FACT 100000, GUEST_REQUEST 159517, STAY_PROFILE 100000, ROOM 14200, HOTEL_BRANCH 100, GUEST 20413, EMPLOYEE 6148, BRIDGE_EMPLOYEE_HIERARCHY 20238, DATE 1096, TIME 24, JUNK 12
 
 == TIME, DATE, JUNK (and the Task 4 samples bulk/*.csv)  [check_reference_dimensions.sql]
 PASS  TIME rows: 24
@@ -36,7 +36,7 @@ PASS  GUEST: guests without exactly one current version: 0
 PASS  GUEST: current version is not the newest version of the guest: 0
 PASS  GUEST: versions identical to the previous version (no tracked attribute changed): 0
 PASS  GUEST: current versions differing from the source (names, email, phone, date of birth): 0
-INFO  EMPLOYEE versions (rows) / employees with more than one version / employees with more than one position: 6144 / 1094 / 1
+INFO  EMPLOYEE versions (rows) / employees with more than one version / employees with more than one position: 6148 / 1097 / 1
 PASS  EMPLOYEE: employees without exactly one current version: 0
 PASS  EMPLOYEE: current flag not on the latest version: 0
 PASS  EMPLOYEE: current versions not open (ValidTo <> 9999-12-31) or closed versions open: 0
@@ -50,7 +50,7 @@ INFO  EMP0101 version Id_Employee 164: Receptionist, up to one year, accepted 20
 INFO  EMP0101 version Id_Employee 5475: Head Manager, up to one year, accepted 2025-01-02, valid 2025-01-02 .. 9999-12-31, IsCurrent 1
 
 == BRIDGE_EMPLOYEE_HIERARCHY  [check_bridge.sql]
-INFO  bridge rows / maximal depth / top (Head Manager) versions: 20234 / 2 / 175
+INFO  bridge rows / maximal depth / top (Head Manager) versions: 20238 / 2 / 175
 PASS  EMPLOYEE versions without their depth-0 row: 0
 PASS  bridge rows referring to a missing EMPLOYEE version: 0
 PASS  rows with a wrong IsTopFlag (1 <=> the manager has no boss): 0
@@ -58,6 +58,8 @@ PASS  rows with a wrong IsBottomFlag (1 <=> the employee has no subordinates): 0
 PASS  top managers that are not Head Manager versions: 0
 PASS  Head Manager versions that have a boss: 0
 PASS  EMPLOYEE versions that reach no top manager: 0
+PASS  EMPLOYEE versions whose direct bosses are more than one person or position: 0
+PASS  EMPLOYEE versions whose top managers are more than one person: 0
 INFO  EMP0101 version Id_Employee 164 (Receptionist, valid 2024-09-07 .. 2025-01-01): direct subordinate versions 4, boss versions 1, top no
 INFO  EMP0101 version Id_Employee 5475 (Head Manager, valid 2025-01-02 .. 9999-12-31): direct subordinate versions 8, boss versions 0, top yes
 
@@ -91,6 +93,6 @@ PASS  FlatTable rows not in FLAT_TABLE: 0
 PASS  FLAT_TABLE2 rows not in the view FlatTable2: 0
 PASS  FlatTable2 rows not in FLAT_TABLE2: 0
 PASS  uncompressed row groups in CCI_FLAT_TABLE / CCI_FLAT_TABLE2: 0
-INFO  FLAT_TABLE2 requests without HotelManager / without DepartmentManager on their date: 60732 / 85935
+INFO  FLAT_TABLE2 requests without HotelManager / without DepartmentManager on their date: 60732 / 85948
 
 all checks PASSED

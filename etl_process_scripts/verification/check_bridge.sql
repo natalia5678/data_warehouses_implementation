@@ -3,6 +3,8 @@
 --   * IsTopFlag = the manager has no boss, IsBottomFlag = the employee has no subordinates, on every row
 --   * only Head Manager versions are tops; a Head Manager version has no boss
 --   * every version reaches a top manager (a Head Manager)
+--   * one reporting line per version: its direct bosses are versions of one person in one position, and its top managers are
+--     versions of one person (a change of the line starts a new version of the subordinates - load_employee_dimension.sql)
 --   the size, the depth and the subordinates of the versions of EMP0101 are listed
 -- Output: PASS / FAIL / INFO lines.
 :on error exit
@@ -34,7 +36,13 @@ FROM dbo.BRIDGE_EMPLOYEE_HIERARCHY AS b JOIN dbo.EMPLOYEE AS e ON e.Id_Employee 
 UNION ALL SELECT N'Head Manager versions that have a boss', N'0', CAST(COUNT(DISTINCT b.Id_Employee) AS NVARCHAR(100))
 FROM dbo.BRIDGE_EMPLOYEE_HIERARCHY AS b JOIN dbo.EMPLOYEE AS e ON e.Id_Employee = b.Id_Employee WHERE b.DepthDistance > 0 AND e.[Role] = 'Head Manager'
 UNION ALL SELECT N'EMPLOYEE versions that reach no top manager', N'0', CAST(COUNT(*) AS NVARCHAR(100))
-FROM dbo.EMPLOYEE AS e WHERE NOT EXISTS (SELECT 1 FROM dbo.BRIDGE_EMPLOYEE_HIERARCHY AS b WHERE b.Id_Employee = e.Id_Employee AND b.IsTopFlag = 1);
+FROM dbo.EMPLOYEE AS e WHERE NOT EXISTS (SELECT 1 FROM dbo.BRIDGE_EMPLOYEE_HIERARCHY AS b WHERE b.Id_Employee = e.Id_Employee AND b.IsTopFlag = 1)
+UNION ALL SELECT N'EMPLOYEE versions whose direct bosses are more than one person or position', N'0', CAST(COUNT(*) AS NVARCHAR(100))
+FROM (SELECT b.Id_Employee FROM dbo.BRIDGE_EMPLOYEE_HIERARCHY AS b JOIN dbo.EMPLOYEE AS m ON m.Id_Employee = b.Id_Manager
+      WHERE b.DepthDistance = 1 GROUP BY b.Id_Employee HAVING COUNT(DISTINCT m.EmployeeID + '|' + m.[Role]) > 1) AS x
+UNION ALL SELECT N'EMPLOYEE versions whose top managers are more than one person', N'0', CAST(COUNT(*) AS NVARCHAR(100))
+FROM (SELECT b.Id_Employee FROM dbo.BRIDGE_EMPLOYEE_HIERARCHY AS b JOIN dbo.EMPLOYEE AS m ON m.Id_Employee = b.Id_Manager
+      WHERE b.IsTopFlag = 1 GROUP BY b.Id_Employee HAVING COUNT(DISTINCT m.EmployeeID) > 1) AS x;
 
 INSERT @R ([Check], Actual)
 SELECT N'EMP0101 version Id_Employee ' + CAST(e.Id_Employee AS NVARCHAR(10)) + N' (' + e.[Role] + N', valid ' + CONVERT(NVARCHAR(10), e.ValidFrom, 23) + N' .. ' + CONVERT(NVARCHAR(10), e.ValidTo, 23) + N')',

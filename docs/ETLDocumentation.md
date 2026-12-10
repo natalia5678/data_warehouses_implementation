@@ -14,6 +14,7 @@ Contents:
 8. Flat tables and their measures
 9. Verification on the generated source data
 10. Known data issues and how the ETL handles them
+11. Assumptions and known limits
 
 The run procedure and every flag are also described in `etl_process_scripts/README.md`.
 
@@ -59,8 +60,10 @@ directly from the repository.
 | `03_verify.py` | runs the checks of `verification/` and reports PASS / FAIL / INFO |
 
 **How the source is read.** The source database gets no temporary tables. The step `link_source` creates the linked server
-`MARBLESRC` from the warehouse to the source instance. Every load script reads the source with `OPENQUERY(MARBLESRC, '…')`, so
-the joins and the period filter run on the source server (sqlcmd puts the dates into the query text). Only the two csv files of
+`MARBLESRC` from the warehouse to the source instance. The scripts that read part of the source (DATE, JUNK, STAY_PROFILE, the
+two facts, the reference date of GUEST and EMPLOYEE) use `OPENQUERY(MARBLESRC, '…')`, so the joins and the period filter run on
+the source server (sqlcmd puts the dates into the query text). The small tables read whole (BRANCH, ROOM, GUEST, EMPLOYEE) are
+read with four-part names, `MARBLESRC.MarbleGuestRequest.dbo.<table>`. Only the two csv files of
 `hotel_data.csv` are copied into temporary tables (`temp_CsvBranch`, `temp_CsvEmployee`) by `BULK INSERT`. They are typed and
 validated, and dropped by the last step.
 
@@ -89,7 +92,8 @@ the arguments:
 - `--csv N` selects the version of `hotel_data.csv`. A newer version is what creates new EMPLOYEE versions.
 
 Every script is idempotent: rows are inserted with `WHERE NOT EXISTS` on the business key; keys and indexes are created only
-when missing; the bridge and the flat tables are rebuilt. Running the same period again inserts 0 rows (shown in §9).
+when missing; the bridge and the flat tables are rebuilt. Running the same period again inserts 0 rows (shown in §9). The
+periods and the csv versions must be loaded in time order; running an older one after a newer one is not guarded (§11).
 
 **Common T-SQL pattern of a load script:**
 
@@ -152,7 +156,7 @@ The 24 hours 0–23 are inserted in order, so `Id_Time` (`IDENTITY(0,1)`) equals
 reference: check-in and check-out of the stays checked out in the period, request and resolution time of the requests logged
 in the period. These dates are read from the source with one OPENQUERY. Whole years keep the calendar regular; an incremental
 run extends it only when new data reach a new year. The initial run already creates 2023-01-01 … 2025-12-31 (1,096 days),
-because stays checked out at the end of 2024 can have resolutions in January 2025.
+because 8 requests logged at the end of 2024 were resolved in January 2025.
 
 **Attributes**, with the same conventions as the Task 4 sample `bulk/DATE.csv`:
 
@@ -243,6 +247,11 @@ incremental run.
 - A **WorkExperience band change** inside a stint starts a new version at DateOfAcceptance + 1 year (`between one and five
   years`) and + 5 years (`more than five years`). The first band is `up to one year`. This follows the sample, where the
   seller's work experience is part of the version, so that a request gets the experience valid on its day.
+- A **change of the reporting line** starts a new version on the day of the change. This happens when the boss, or a manager
+  higher up, starts a new stint (a new position). Boss is not a column of EMPLOYEE, but it decides where a version sits in the
+  bridge (§5.3). One version must have one path to the top, otherwise the bridge mixes the line before and after the change.
+  The sample does the same: there the boss is part of the seller's version. The dates are passed down the hierarchy until no
+  new date appears.
 - AgeCategory (`between 15 and 18` … `more than 60`) is computed as of the version's ValidFrom; it does not create versions
   by itself.
 - NameAndSurname = FirstName + ' ' + LastName.
@@ -265,7 +274,7 @@ incremental run.
 | Run | Versions inserted | Versions closed | Total versions | Employees / current versions |
 |---|---|---|---|---|
 | initial (`--to 2024-12-31 --csv 1`) | 5,463 | 0 | 5,463 | 5,050 / 5,050 |
-| incremental (`--from 2025-01-01 --csv 2`) | 681 (EMP0101's promotion + 680 work-experience anniversaries) | 681 | 6,144 | 5,050 / 5,050 |
+| incremental (`--from 2025-01-01 --csv 2`) | 685 (EMP0101's promotion + 680 work-experience anniversaries + 4 reporting-line changes) | 684 | 6,148 | 5,050 / 5,050 |
 
 **Example – the promotion of EMP0101.** `1.hotel_employees.csv` contains only the Receptionist row; `2.hotel_employees.csv`
 adds the Head Manager row of 2025-01-02 (no boss).
@@ -296,6 +305,27 @@ requests are all dated before 2025-01-02, so all of them refer to version 164.
 The requests of March 2025 get the second version (point-in-time lookup, §7). The requests dated before the acceptance date get
 the first version by the nearest-version rule (§10).
 
+**Example – a reporting-line version.** EMP2501 (Receptionist, accepted 2024-12-11, `Boss = EMP0101`). On 2025-01-02 its boss
+becomes a Head Manager, so EMP2501 reports directly to the top of the hotel from that day:
+
+| Id_Employee | WorkExperience | ValidFrom | ValidTo | Boss version in the bridge | HotelManager in FLAT_TABLE2 |
+|---|---|---|---|---|---|
+| 2827 | up to one year | 2024-12-11 | 2025-01-01 | EMP0101 Receptionist (under EMP0001 Riley Morgan) | Riley Morgan |
+| 5813 | up to one year | 2025-01-02 | 9999-12-31 | EMP0101 Head Manager (top) | Matthew Bradshaw |
+
+The attributes of the two versions are the same; only the reporting line differs. Four receptionists of EMP0101 get such a
+version (EMP2401, EMP2501, EMP2601, EMP4401), and all 23 of their requests of 2025 show Matthew Bradshaw as HotelManager. Without
+this rule one version was linked to both versions of EMP0101, reached two Head Managers, and the flat table showed Riley Morgan.
+
+**Differences from the relational design (§3 of the design).**
+
+| Design | ETL | Why |
+|---|---|---|
+| ValidFrom of a new version = the date of the ETL launch | the day the change takes effect: the stint start, the anniversary, the day of the reporting-line change | the csv carries the effective date, and the initial run loads two years of history at once; with the launch date the whole history would start on one day |
+| WorkExperience computed from RequestTime − DateOfAcceptance | the band is part of the version (+1 and +5 years) | a dimension row cannot depend on a request; the point-in-time lookup gives a request the band valid on its day, as in the sample |
+| ValidTo of the current version, e.g. 2026-12-31 | `9999-12-31` | the default of the column in the Task 4 DDL; the design's date is only an example |
+| AgeCategory derived from DateOfBirth | computed as of ValidFrom, no version of its own | see §11 |
+
 ### 5.3 BRIDGE_EMPLOYEE_HIERARCHY (`load_employee_hierarchy_bridge.sql`)
 
 The bridge stores the recursive management hierarchy between **versions** of employees, with the semantics of the Task 4 load
@@ -314,20 +344,22 @@ Two rules were added for the generated data:
 
 1. Because of the hire-date issue (§10), 715 csv stints start before the boss's first stint. A version with no overlapping boss
    version is linked to the boss's **earliest** version (38 edges), the same nearest-version rule as the facts.
-2. The same (manager, employee) pair can be reached on two paths, for example through two versions of the boss. The closure is
+2. The same (manager, employee) pair can be reached on two paths, for example through two work-experience versions of the boss.
+   Because a change of the reporting line starts a new version (§5.2), these paths always lead through the same people. The closure is
    grouped by the pair and keeps the smallest depth, so the primary key holds.
 
 | Run | Bridge rows | Direct edges | Top (Head Manager) versions | Maximum depth |
 |---|---|---|---|---|
 | initial | 17,290 | 6,023 + 38 | 163 | 2 |
-| incremental | 20,234 | 7,128 + 38 | 175 | 2 |
+| incremental | 20,238 | 7,128 + 38 | 175 | 2 |
 
 **EMP0101 in the bridge.**
 
 - After the initial run, its Receptionist version has 7 direct subordinate versions and the boss EMP0001 (Head Manager).
-- After the incremental run, the Receptionist version (valid to 2025-01-01) keeps the 4 subordinate versions that overlap it.
-  The Head Manager version is a top (no boss) and has 8 direct subordinate versions: the receptionists who keep `Boss =
-  EMP0101` in the csv, with the versions that start in 2025.
+- After the incremental run, the Receptionist version (valid to 2025-01-01) keeps 4 subordinate versions, each valid up to
+  2025-01-01. The Head Manager version is a top (no boss) and has 8 direct subordinate versions: the 4 new versions of these
+  receptionists from 2025-01-02, a later work-experience version of one of them, and the first versions of the three
+  receptionists hired in 2025.
 
 ## 6. Keys, constraints and indexes
 
@@ -474,7 +506,7 @@ MARBLESRC.
 | `check_row_counts.sql` | STAY_FACT / GUEST_REQUEST of the period = the source stays checked out / requests logged in it; every stay of the period has a profile; ROOM, HOTEL_BRANCH, GUEST, EMPLOYEE hold every source row |
 | `check_reference_dimensions.sql` | TIME (24 hours, Id_Time = hour, TimeOfDay), DATE (whole years, no gaps or duplicates, day-of-week numbers, weekends), JUNK (12 categories, all source categories); all three compared with the Task 4 samples `bulk/TIME.csv`, `bulk/DATE.csv`, `bulk/JUNK.csv` |
 | `check_scd2_dimensions.sql` | GUEST: one current version per guest and it is the newest, no version identical to its predecessor, current versions equal the source. EMPLOYEE: one current version per employee and it is the latest, open end 9999-12-31, no overlaps or gaps, WorkExperience and AgeCategory of each version, names equal the source; EMP0101's history |
-| `check_bridge.sql` | depth-0 row of every version, no dangling keys, IsTopFlag and IsBottomFlag correct on every row, only Head Managers on top and none with a boss, every version reaches a top; EMP0101's subordinates |
+| `check_bridge.sql` | depth-0 row of every version, no dangling keys, IsTopFlag and IsBottomFlag correct on every row, only Head Managers on top and none with a boss, every version reaches a top; one reporting line per version (its direct bosses are one person in one position, its tops one person); EMP0101's subordinates |
 | `check_facts.sql` | every fact row of the period against the source: each surrogate key translated back to its business key, each measure recomputed; no source row missing, no extra row; the employee-version rule; the partitioning columns |
 | `check_constraints_and_indexes.sql` | the 38 indexes and 16 foreign keys of the `04_` scripts exist, no disabled index, every foreign key and check constraint enabled and trusted; on the partitioned layout every fact index on PS_MONTHLY_DATE |
 | `check_flat_tables.sql` | FLAT_TABLE / FLAT_TABLE2 have one row per fact row and equal the views (EXCEPT in both directions); no uncompressed row groups |
@@ -491,8 +523,8 @@ All outputs are saved in `docs/verification/` (`<layout>_1 … _8_*.txt`).
 
 | Layout | After the initial run | After the incremental run | Reruns |
 |---|---|---|---|
-| without partitions | 63 PASS, 0 FAIL | 63 PASS, 0 FAIL | 0 rows inserted in any table |
-| with partitions | 66 PASS, 0 FAIL | 66 PASS, 0 FAIL | 0 rows inserted in any table |
+| without partitions | 65 PASS, 0 FAIL | 65 PASS, 0 FAIL | 0 rows inserted in any table |
+| with partitions | 68 PASS, 0 FAIL | 68 PASS, 0 FAIL | 0 rows inserted in any table |
 
 (The partitioned layout has 3 more checks: the two partitioning columns and the partition-aligned indexes.)
 
@@ -506,8 +538,8 @@ Rows in the warehouse after the incremental run (both layouts):
 | ROOM | 14,200 |
 | HOTEL_BRANCH | 100 |
 | GUEST | 20,413 |
-| EMPLOYEE | 6,144 |
-| BRIDGE_EMPLOYEE_HIERARCHY | 20,234 |
+| EMPLOYEE | 6,148 |
+| BRIDGE_EMPLOYEE_HIERARCHY | 20,238 |
 | DATE | 1,096 |
 | TIME | 24 |
 | JUNK | 12 |
@@ -528,7 +560,31 @@ The ETL tolerates and reports these properties of the generated source data; it 
 - **The same issue in the hierarchy.** 715 stints start before the boss's first stint, so the bridge links such a version to
   the boss's earliest version (38 edges).
 - **Managers in FLAT_TABLE2.** The Task 4 view takes only the manager versions valid on the request date. A request dated
-  before its managers were hired therefore has no HotelManager (60,732 requests) or DepartmentManager (85,935 requests). The
+  before its managers were hired therefore has no HotelManager (60,732 requests) or DepartmentManager (85,948 requests). The
   view was not changed; the counts are reported by `check_flat_tables.sql`.
 - **Guests age between runs.** The age band of a guest moves between the initial and the incremental run, which creates 413 new
   GUEST versions. Stays loaded earlier keep the old version.
+
+## 11. Assumptions and known limits
+
+These cases do not occur in the generated data, or do not change it. They are documented instead of handled.
+
+- **Complete records.** The ETL assumes that a request is resolved when it is loaded and that a stay has its survey at
+  check-out. The design requires both (Id_ResolutionDate and the three ratings are NOT NULL), and the process specification
+  calls the survey a mandatory form filled in after check-out. The source has 0 requests without a resolution time, 0 stays
+  without a survey and 0 empty ratings. If the assumption broke:
+  - a request without a resolution time would stop the request load (THROW 50071, the transaction is rolled back);
+  - a stay whose survey arrives after its period was loaded would never be loaded, because only the stays checked out in the
+    period are read.
+  A production ETL would load only finished records up to `--to` that are not loaded yet, so a late one is picked up by the next
+  run.
+- **Order of runs.** The periods and the csv versions must be loaded in time order. Running an older period after a newer one
+  creates GUEST versions with the age band of the older date (shown by a test run: 413 wrong versions). Running an older csv
+  after a newer one leaves the versions of the later stints without a csv row, and the bridge treats them as having no boss. Neither is guarded; 02_ETL.py is run in the order of §2.
+- **EMPLOYEE attributes that do not create versions.** Only a new stint, a WorkExperience band and a reporting-line change start
+  a version. A change of surname or education without a new csv row is reported, not versioned (the csv has none). AgeCategory
+  is the band on the version's ValidFrom: 12,152 requests are dated when their employee was already in another age band, but
+  10,479 of them are dated before the employee was hired (§10), where no version can help; 1,673 (about 1 %) fall inside a
+  version.
+- **The 5-year WorkExperience boundary.** The ETL switches to `more than five years` on the fifth anniversary; the Task 4 view
+  computes full years and switches one year later. The longest tenure on any request is 2.3 years, so no row is affected.

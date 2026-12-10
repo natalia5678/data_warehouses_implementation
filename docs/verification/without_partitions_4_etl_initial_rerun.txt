@@ -7,7 +7,7 @@
       StaysInSource RequestsInSource
       ------------- ----------------
       80000 127232
-  ok  hotel_data.csv (branches, employees) -> temporary tables temp_*  [create_load_temporary_tables_from_data_sources.sql]  (0.4s)
+  ok  hotel_data.csv (branches, employees) -> temporary tables temp_*  [create_load_temporary_tables_from_data_sources.sql]  (0.5s)
       File Rows
       ---- ----
       1.hotel_branches.csv 100
@@ -20,7 +20,7 @@
   --  dimension TIME: already complete, skipped (use --force-reference to run it anyway)
   --  dimension DATE: already complete, skipped (use --force-reference to run it anyway)
   --  dimension JUNK: already complete, skipped (use --force-reference to run it anyway)
-  ok  dimension HOTEL_BRANCH  [load_hotel_branch_dimension.sql]  (0.3s)
+  ok  dimension HOTEL_BRANCH  [load_hotel_branch_dimension.sql]  (0.4s)
       Step RowsAffected
       ---- ------------
       DIM HOTEL_BRANCH: rows inserted 0
@@ -47,7 +47,7 @@
       DIM GUEST: new versions of changed guests (old version IsCurrent = 0) 0
       DIM GUEST: rows in total 20000
       DIM GUEST: current rows 20000
-  ok  dimension EMPLOYEE (SCD2, ValidFrom / ValidTo / IsCurrent)  [load_employee_dimension.sql]  (0.5s)
+  ok  dimension EMPLOYEE (SCD2, ValidFrom / ValidTo / IsCurrent)  [load_employee_dimension.sql]  (0.7s)
       Step RowsAffected
       ---- ------------
       DIM EMPLOYEE: reference date 2024-12-31 NULL
@@ -56,6 +56,7 @@
       DIM EMPLOYEE: versions differing from the csv (not changed) 0
       DIM EMPLOYEE: versions not derivable from this csv (an older csv or a later period was loaded before) 0
       DIM EMPLOYEE: employees whose names differ between MarbleGuestRequest.EMPLOYEE and the csv 0
+      DIM EMPLOYEE: versions started by a change of the reporting line (of all known versions) 0
       DIM EMPLOYEE: versions in total 5463
       DIM EMPLOYEE: employees 5050
       DIM EMPLOYEE: current versions 5050
@@ -73,11 +74,11 @@
   ok  clustered indexes (primary keys) of the dimensions  [create_clustered_indexes_dimensions.sql]  (0.3s)
   ok  nonclustered indexes of the dimensions  [create_nonclustered_indexes_dimensions.sql]  (0.4s)
   ok  foreign keys of the dimensions (bridge -> EMPLOYEE)  [create_foreign_keys_dimensions.sql]  (0.3s)
-  ok  enable and validate the constraints of the dimensions  [enable_constraints_dimensions.sql]  (0.3s)
+  ok  enable and validate the constraints of the dimensions  [enable_constraints_dimensions.sql]  (0.4s)
 
 === facts
   ok  disable constraints / nonclustered indexes of the facts  [disable_constraints_facts.sql]  (0.3s)
-  ok  fact STAY_FACT  [load_stay_fact.sql]  (0.7s)
+  ok  fact STAY_FACT  [load_stay_fact.sql]  (0.8s)
       Step RowsAffected
       ---- ------------
       FACT STAY_FACT: rows inserted 0
@@ -92,12 +93,12 @@
       STAY_FACT_Layout GUEST_REQUEST_Layout
       ---------------- --------------------
       not partitioned not partitioned
-  ok  nonclustered indexes of the facts  [create_nonclustered_indexes_facts.sql]  (1.8s)
+  ok  nonclustered indexes of the facts  [create_nonclustered_indexes_facts.sql]  (1.9s)
   ok  foreign keys of the facts  [create_foreign_keys_facts.sql]  (0.3s)
   ok  enable and validate the constraints of the facts  [enable_constraints_facts.sql]  (0.4s)
 
 === flat
-  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (11.3s)
+  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (11.0s)
       Step RowsAffected
       ---- ------------
       FLAT_TABLE: rows 79638
@@ -112,4 +113,4 @@
       -------------------
       0
 
-Done (23s)
+Done (24s)

@@ -7,6 +7,9 @@
 -- Rule added for the generated data (reported): many employees start (DateOfAcceptance) before their boss's first stint, so an
 -- early version can have no overlapping boss version. It is linked to the boss's EARLIEST version - the same "nearest version" rule
 -- as the fact load - so every version still reaches a Head Manager.
+-- One version has ONE reporting line: load_employee_dimension.sql starts a new version of every subordinate when a manager above it
+-- changes position, so the boss versions overlapping one employee version are versions of the same person in the same position
+-- (they differ only in WorkExperience) and all its paths lead to the same Head Manager.
 -- The same (manager, employee) pair can be reached on two paths (e.g. through two versions of the boss): it is stored once, with
 -- the smallest depth.
 -- The bridge depends on all EMPLOYEE versions (a new version can change the edges of older ones), so it is rebuilt completely on

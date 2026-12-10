@@ -57,6 +57,8 @@ PASS  rows with a wrong IsBottomFlag (1 <=> the employee has no subordinates): 0
 PASS  top managers that are not Head Manager versions: 0
 PASS  Head Manager versions that have a boss: 0
 PASS  EMPLOYEE versions that reach no top manager: 0
+PASS  EMPLOYEE versions whose direct bosses are more than one person or position: 0
+PASS  EMPLOYEE versions whose top managers are more than one person: 0
 INFO  EMP0101 version Id_Employee 164 (Receptionist, valid 2024-09-07 .. 9999-12-31): direct subordinate versions 7, boss versions 1, top no
 
 == facts STAY_FACT and GUEST_REQUEST against the source  [check_facts.sql]

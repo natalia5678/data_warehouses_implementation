@@ -48,16 +48,17 @@
       DIM GUEST: new versions of changed guests (old version IsCurrent = 0) 413
       DIM GUEST: rows in total 20413
       DIM GUEST: current rows 20000
-  ok  dimension EMPLOYEE (SCD2, ValidFrom / ValidTo / IsCurrent)  [load_employee_dimension.sql]  (0.5s)
+  ok  dimension EMPLOYEE (SCD2, ValidFrom / ValidTo / IsCurrent)  [load_employee_dimension.sql]  (0.6s)
       Step RowsAffected
       ---- ------------
       DIM EMPLOYEE: reference date 2025-04-06 NULL
-      DIM EMPLOYEE: new versions inserted 681
-      DIM EMPLOYEE: versions of earlier runs closed by a new version (ValidTo, IsCurrent = 0) 681
+      DIM EMPLOYEE: new versions inserted 685
+      DIM EMPLOYEE: versions of earlier runs closed by a new version (ValidTo, IsCurrent = 0) 684
       DIM EMPLOYEE: versions differing from the csv (not changed) 0
       DIM EMPLOYEE: versions not derivable from this csv (an older csv or a later period was loaded before) 0
       DIM EMPLOYEE: employees whose names differ between MarbleGuestRequest.EMPLOYEE and the csv 0
-      DIM EMPLOYEE: versions in total 6144
+      DIM EMPLOYEE: versions started by a change of the reporting line (of all known versions) 4
+      DIM EMPLOYEE: versions in total 6148
       DIM EMPLOYEE: employees 5050
       DIM EMPLOYEE: current versions 5050
       EmployeeID Role WorkExperience ValidFrom ValidTo IsCurrent
@@ -67,19 +68,19 @@
   ok  BRIDGE_EMPLOYEE_HIERARCHY (rebuilt)  [load_employee_hierarchy_bridge.sql]  (0.7s)
       Step RowsAffected
       ---- ------------
-      BRIDGE: rows inserted (table rebuilt) 20234
+      BRIDGE: rows inserted (table rebuilt) 20238
       BRIDGE: direct edges (overlapping validity) 7128
       BRIDGE: direct edges to the boss's earliest version (no overlapping boss version) 38
       BRIDGE: top manager versions (no boss) 175
       BRIDGE: maximum depth 2
       BRIDGE: versions that reach no top manager (must be 0) 0
   ok  clustered indexes (primary keys) of the dimensions  [create_clustered_indexes_dimensions.sql]  (0.3s)
-  ok  nonclustered indexes of the dimensions  [create_nonclustered_indexes_dimensions.sql]  (0.5s)
+  ok  nonclustered indexes of the dimensions  [create_nonclustered_indexes_dimensions.sql]  (0.4s)
   ok  foreign keys of the dimensions (bridge -> EMPLOYEE)  [create_foreign_keys_dimensions.sql]  (0.3s)
   ok  enable and validate the constraints of the dimensions  [enable_constraints_dimensions.sql]  (0.4s)
 
 === facts
-  ok  disable constraints / nonclustered indexes of the facts  [disable_constraints_facts.sql]  (0.4s)
+  ok  disable constraints / nonclustered indexes of the facts  [disable_constraints_facts.sql]  (0.3s)
   ok  fact STAY_FACT  [load_stay_fact.sql]  (0.9s)
       Step RowsAffected
       ---- ------------
@@ -100,7 +101,7 @@
   ok  enable and validate the constraints of the facts  [enable_constraints_facts.sql]  (0.4s)
 
 === flat
-  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (15.8s)
+  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (15.3s)
       Step RowsAffected
       ---- ------------
       FLAT_TABLE: rows 100000
@@ -115,4 +116,4 @@
       -------------------
       0
 
-Done (30s)
+Done (29s)

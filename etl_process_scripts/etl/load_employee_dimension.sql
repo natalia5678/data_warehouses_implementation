@@ -11,6 +11,11 @@
 --   * WorkExperience band change inside a stint           -> new version, ValidFrom = DateOfAcceptance + 1 year / + 5 years
 --     (WorkExperience: up to one year | between one and five years | more than five years, measured from DateOfAcceptance;
 --      a request thus gets the experience valid on its day through the point-in-time lookup of the fact load)
+--   * change of the reporting line above the employee  -> new version, ValidFrom = the day of the change
+--     (the boss - or a manager higher up - starts a new stint, i.e. a new position: EMP0101 becomes Head Manager on
+--      2025-01-02, so each of its subordinates gets a version from 2025-01-02. Boss is not a column of EMPLOYEE, but it decides
+--      the version's place in BRIDGE_EMPLOYEE_HIERARCHY: one version = one path to the top, so the bridge never mixes the
+--      line before and after the change. Like john-book's SELLER, whose version includes the boss.)
 --   * AgeCategory is computed as of the version's ValidFrom (it does not create versions by itself).
 --   ValidTo = next ValidFrom - 1 day; the last version: ValidTo = 9999-12-31 (the default of the column) and IsCurrent = 1,
 --   all others IsCurrent = 0. So every employee has exactly one current version and the validity ranges have no gaps or overlaps.
@@ -55,39 +60,69 @@ SET @Ref = CASE WHEN CAST('$(ToDate)' AS DATE) < @MaxSource THEN CAST('$(ToDate)
 
 -- ---------------------------------------------------------------- stints known at @Ref
 DROP TABLE IF EXISTS #Stint, #KnownStint;
-SELECT e.EmployeeID, e.FirstName, e.LastName, e.Role, e.Education, e.DateOfAcceptance AS StintStart, e.DateOfBirth,
+SELECT e.EmployeeID, e.FirstName, e.LastName, e.Role, e.Education, e.DateOfAcceptance AS StintStart, e.DateOfBirth, e.Boss,
        ROW_NUMBER() OVER (PARTITION BY e.EmployeeID ORDER BY e.DateOfAcceptance) AS StintNo
 INTO #Stint
 FROM dbo.temp_CsvEmployee AS e;
 
 -- a later stint is not known yet at @Ref; the first one always is (data issue above). LEAD runs over the known stints only.
-SELECT s.EmployeeID, s.FirstName, s.LastName, s.Role, s.Education, s.StintStart, s.DateOfBirth, s.StintNo,
+SELECT s.EmployeeID, s.FirstName, s.LastName, s.Role, s.Education, s.StintStart, s.DateOfBirth, s.Boss, s.StintNo,
        DATEADD(DAY, -1, LEAD(s.StintStart) OVER (PARTITION BY s.EmployeeID ORDER BY s.StintStart)) AS StintEnd
 INTO #KnownStint
 FROM #Stint AS s
 WHERE s.StintStart <= @Ref OR s.StintNo = 1;
 
+-- ---------------------------------------------------------------- changes of the reporting line
+-- A known later stint of an employee (new position, new boss) changes the line of everybody below it. The dates are passed down
+-- the hierarchy (boss -> subordinate, through the Boss of the subordinate's stint) until no new date appears; a date counts for
+-- a stint only when it falls inside it (after its start, up to its end).
+DROP TABLE IF EXISTS #LineChange;
+CREATE TABLE #LineChange (EmployeeID VARCHAR(11) NOT NULL, ChangeDate DATE NOT NULL, PRIMARY KEY (EmployeeID, ChangeDate));
+
+INSERT #LineChange (EmployeeID, ChangeDate)
+SELECT EmployeeID, StintStart FROM #KnownStint WHERE StintNo > 1;
+
+WHILE 1 = 1
+BEGIN
+    INSERT #LineChange (EmployeeID, ChangeDate)
+    SELECT DISTINCT s.EmployeeID, lc.ChangeDate
+    FROM #KnownStint AS s
+    JOIN #LineChange AS lc ON lc.EmployeeID = s.Boss
+    WHERE lc.ChangeDate > s.StintStart AND (s.StintEnd IS NULL OR lc.ChangeDate <= s.StintEnd)
+      AND NOT EXISTS (SELECT 1 FROM #LineChange AS x WHERE x.EmployeeID = s.EmployeeID AND x.ChangeDate = lc.ChangeDate);
+    IF @@ROWCOUNT = 0 BREAK;
+END;
+
 -- ---------------------------------------------------------------- versions known at @Ref
+-- version starts of a stint: its start, the WorkExperience anniversaries (+1 and +5 years) and the line changes inside it
 DROP TABLE IF EXISTS #Version;
 SELECT st.EmployeeID, st.FirstName, st.LastName, CAST(st.FirstName + ' ' + st.LastName AS VARCHAR(70)) AS NameAndSurname,
-       st.Role, st.Education, st.StintStart AS DateOfAcceptance, b.WorkExperience, st.DateOfBirth,
+       st.Role, st.Education, st.StintStart AS DateOfAcceptance, w.WorkExperience, st.DateOfBirth,
        CASE WHEN a.Age < 18 THEN 'between 15 and 18'
             WHEN a.Age < 30 THEN 'from 18 to 30'
             WHEN a.Age < 40 THEN 'from 30 to 40'
             WHEN a.Age < 50 THEN 'from 40 to 50'
             WHEN a.Age < 60 THEN 'from 50 to 60'
             ELSE 'more than 60' END AS AgeCategory,
-       b.ValidFrom
+       b.ValidFrom, b.LineChange
 INTO #Version
 FROM #KnownStint AS st
-CROSS APPLY (VALUES (0, st.StintStart,                         'up to one year'),
-                    (1, DATEADD(YEAR, 1, st.StintStart),       'between one and five years'),
-                    (5, DATEADD(YEAR, 5, st.StintStart),       'more than five years')) AS b (Yr, ValidFrom, WorkExperience)
+CROSS APPLY (SELECT x.ValidFrom, MIN(x.LineChange) AS LineChange
+             FROM (SELECT y.ValidFrom, 0 AS LineChange
+                   FROM (VALUES (st.StintStart), (DATEADD(YEAR, 1, st.StintStart)), (DATEADD(YEAR, 5, st.StintStart))) AS y (ValidFrom)
+                   UNION ALL
+                   SELECT lc.ChangeDate, 1
+                   FROM #LineChange AS lc
+                   WHERE lc.EmployeeID = st.EmployeeID AND lc.ChangeDate > st.StintStart) AS x
+             GROUP BY x.ValidFrom) AS b
+CROSS APPLY (SELECT CASE WHEN b.ValidFrom < DATEADD(YEAR, 1, st.StintStart) THEN 'up to one year'
+                         WHEN b.ValidFrom < DATEADD(YEAR, 5, st.StintStart) THEN 'between one and five years'
+                         ELSE 'more than five years' END AS WorkExperience) AS w
 CROSS APPLY (SELECT DATEDIFF(YEAR, st.DateOfBirth, b.ValidFrom)
                     - CASE WHEN DATEADD(YEAR, DATEDIFF(YEAR, st.DateOfBirth, b.ValidFrom), st.DateOfBirth) > b.ValidFrom THEN 1 ELSE 0 END
                     AS Age) AS a
 WHERE (st.StintEnd IS NULL OR b.ValidFrom <= st.StintEnd)              -- the band starts before the stint ends
-  AND (b.ValidFrom <= @Ref OR (st.StintNo = 1 AND b.Yr = 0));          -- known at @Ref (the very first version always)
+  AND (b.ValidFrom <= @Ref OR (st.StintNo = 1 AND b.ValidFrom = st.StintStart));   -- known at @Ref (the very first version always)
 
 DECLARE @Inserted INT, @Closed INT, @LastIdBefore INT = (SELECT ISNULL(MAX(Id_Employee), 0) FROM dbo.EMPLOYEE);
 
@@ -144,6 +179,8 @@ UNION ALL SELECT 'DIM EMPLOYEE: employees whose names differ between MarbleGuest
           FROM #SourceEmployee AS s
           WHERE EXISTS (SELECT 1 FROM dbo.temp_CsvEmployee AS c
                         WHERE c.EmployeeID = s.EmployeeID AND (c.FirstName <> s.FirstName OR c.LastName <> s.LastName))
+UNION ALL SELECT 'DIM EMPLOYEE: versions started by a change of the reporting line (of all known versions)', COUNT(*)
+          FROM #Version WHERE LineChange = 1
 UNION ALL SELECT 'DIM EMPLOYEE: versions in total', COUNT(*) FROM dbo.EMPLOYEE
 UNION ALL SELECT 'DIM EMPLOYEE: employees', COUNT(DISTINCT EmployeeID) FROM dbo.EMPLOYEE
 UNION ALL SELECT 'DIM EMPLOYEE: current versions', COUNT(*) FROM dbo.EMPLOYEE WHERE IsCurrent = 1;

@@ -7,7 +7,7 @@
       StaysInSource RequestsInSource
       ------------- ----------------
       100000 159517
-  ok  hotel_data.csv (branches, employees) -> temporary tables temp_*  [create_load_temporary_tables_from_data_sources.sql]  (0.4s)
+  ok  hotel_data.csv (branches, employees) -> temporary tables temp_*  [create_load_temporary_tables_from_data_sources.sql]  (0.5s)
       File Rows
       ---- ----
       2.hotel_branches.csv 100
@@ -40,7 +40,7 @@
       DIM STAY_PROFILE: rows inserted 0
       DIM STAY_PROFILE: source rows differing from the warehouse (not changed) 0
       DIM STAY_PROFILE: rows in total 100000
-  ok  dimension GUEST (SCD2, IsCurrent)  [load_guest_dimension.sql]  (0.7s)
+  ok  dimension GUEST (SCD2, IsCurrent)  [load_guest_dimension.sql]  (0.6s)
       Step RowsAffected
       ---- ------------
       DIM GUEST: reference date 2025-04-06 NULL
@@ -57,7 +57,8 @@
       DIM EMPLOYEE: versions differing from the csv (not changed) 0
       DIM EMPLOYEE: versions not derivable from this csv (an older csv or a later period was loaded before) 0
       DIM EMPLOYEE: employees whose names differ between MarbleGuestRequest.EMPLOYEE and the csv 0
-      DIM EMPLOYEE: versions in total 6144
+      DIM EMPLOYEE: versions started by a change of the reporting line (of all known versions) 4
+      DIM EMPLOYEE: versions in total 6148
       DIM EMPLOYEE: employees 5050
       DIM EMPLOYEE: current versions 5050
       EmployeeID Role WorkExperience ValidFrom ValidTo IsCurrent
@@ -67,7 +68,7 @@
   ok  BRIDGE_EMPLOYEE_HIERARCHY (rebuilt)  [load_employee_hierarchy_bridge.sql]  (0.7s)
       Step RowsAffected
       ---- ------------
-      BRIDGE: rows inserted (table rebuilt) 20234
+      BRIDGE: rows inserted (table rebuilt) 20238
       BRIDGE: direct edges (overlapping validity) 7128
       BRIDGE: direct edges to the boss's earliest version (no overlapping boss version) 38
       BRIDGE: top manager versions (no boss) 175
@@ -79,7 +80,7 @@
   ok  enable and validate the constraints of the dimensions  [enable_constraints_dimensions.sql]  (0.4s)
 
 === facts
-  ok  disable constraints / nonclustered indexes of the facts  [disable_constraints_facts.sql]  (0.3s)
+  ok  disable constraints / nonclustered indexes of the facts  [disable_constraints_facts.sql]  (0.4s)
   ok  fact STAY_FACT  [load_stay_fact.sql]  (0.4s)
       Step RowsAffected
       ---- ------------
@@ -91,16 +92,16 @@
       FACT GUEST_REQUEST: rows inserted 0
       FACT GUEST_REQUEST: requests dated outside every version of their employee (nearest version used) 0
       FACT GUEST_REQUEST: rows in total 159517
-  ok  clustered columnstore indexes + primary keys of the facts  [create_clustered_columnstore_index_facts.sql]  (0.4s)
+  ok  clustered columnstore indexes + primary keys of the facts  [create_clustered_columnstore_index_facts.sql]  (0.3s)
       STAY_FACT_Layout GUEST_REQUEST_Layout
       ---------------- --------------------
       partitioned (PS_MONTHLY_DATE) partitioned (PS_MONTHLY_DATE)
-  ok  nonclustered indexes of the facts  [create_nonclustered_indexes_facts.sql]  (2.4s)
+  ok  nonclustered indexes of the facts  [create_nonclustered_indexes_facts.sql]  (2.2s)
   ok  foreign keys of the facts  [create_foreign_keys_facts.sql]  (0.3s)
-  ok  enable and validate the constraints of the facts  [enable_constraints_facts.sql]  (0.9s)
+  ok  enable and validate the constraints of the facts  [enable_constraints_facts.sql]  (0.8s)
 
 === flat
-  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (28.3s)
+  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (27.6s)
       Step RowsAffected
       ---- ------------
       FLAT_TABLE: rows 100000
@@ -115,4 +116,4 @@
       -------------------
       0
 
-Done (41s)
+Done (40s)
