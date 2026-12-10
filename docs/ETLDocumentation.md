@@ -93,7 +93,7 @@ the arguments:
 
 Every script is idempotent: rows are inserted with `WHERE NOT EXISTS` on the business key; keys and indexes are created only
 when missing; the bridge and the flat tables are rebuilt. Running the same period again inserts 0 rows (shown in §9). The
-periods and the csv versions must be loaded in time order; running an older one after a newer one is not guarded (§11).
+periods and the csv versions must be loaded in time order; the extract step stops when an older one follows a newer one (§11).
 
 **Common T-SQL pattern of a load script:**
 
@@ -567,7 +567,7 @@ The ETL tolerates and reports these properties of the generated source data; it 
 
 ## 11. Assumptions and known limits
 
-These cases do not occur in the generated data, or do not change it. They are documented instead of handled.
+None of these cases changes the loaded data. The order of runs is guarded; the others are documented instead of handled.
 
 - **Complete records.** The ETL assumes that a request is resolved when it is loaded and that a stay has its survey at
   check-out. The design requires both (Id_ResolutionDate and the three ratings are NOT NULL), and the process specification
@@ -578,9 +578,14 @@ These cases do not occur in the generated data, or do not change it. They are do
     period are read.
   A production ETL would load only finished records up to `--to` that are not loaded yet, so a late one is picked up by the next
   run.
-- **Order of runs.** The periods and the csv versions must be loaded in time order. Running an older period after a newer one
-  creates GUEST versions with the age band of the older date (shown by a test run: 413 wrong versions). Running an older csv
-  after a newer one leaves the versions of the later stints without a csv row, and the bridge treats them as having no boss. Neither is guarded; 02_ETL.py is run in the order of §2.
+- **Order of runs (guarded).** The periods and the csv versions must be loaded in time order. Without a guard, an older period
+  after a newer one would give the guests the age band of the older date (a test run created 413 wrong GUEST versions this
+  way), and an older csv after a newer one would leave the versions of the later stints without a csv row. The extract step
+  therefore stops before anything is loaded:
+  - error 50037 when `--to` is earlier than the newest check-out or request date already in the facts;
+  - error 50038 when the csv lacks a position stint (EmployeeID + date of acceptance) that EMPLOYEE already holds.
+  Both were tested on the fully loaded warehouse (`--to 2024-12-31` and `--csv 1`); the warehouse stayed unchanged and the
+  verification still passed.
 - **EMPLOYEE attributes that do not create versions.** Only a new stint, a WorkExperience band and a reporting-line change start
   a version. A change of surname or education without a new csv row is reported, not versioned (the csv has none). AgeCategory
   is the band on the version's ValidFrom: 12,152 requests are dated when their employee was already in another age band, but

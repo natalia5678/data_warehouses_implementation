@@ -8,6 +8,7 @@
       ------------- ----------------
       80000 127232
   ok  hotel_data.csv (branches, employees) -> temporary tables temp_*  [create_load_temporary_tables_from_data_sources.sql]  (0.5s)
+      Warning: Null value is eliminated by an aggregate or other SET operation.
       File Rows
       ---- ----
       1.hotel_branches.csv 100
@@ -16,7 +17,7 @@
       ----------------------- ----
 
 === dimensions
-  ok  disable constraints / nonclustered indexes of the dimensions  [disable_constraints_dimensions.sql]  (0.3s)
+  ok  disable constraints / nonclustered indexes of the dimensions  [disable_constraints_dimensions.sql]  (0.4s)
   ok  dimension TIME  [create_load_time_dimension.sql]  (0.3s)
       TimeRowsAdded TimeRowsTotal RowsWithIdNotEqualHour
       ------------- ------------- ----------------------
@@ -31,7 +32,7 @@
       12 12
       CategoryInSourceNotInJunk
       -------------------------
-  ok  dimension HOTEL_BRANCH  [load_hotel_branch_dimension.sql]  (0.3s)
+  ok  dimension HOTEL_BRANCH  [load_hotel_branch_dimension.sql]  (0.4s)
       Step RowsAffected
       ---- ------------
       DIM HOTEL_BRANCH: rows inserted 100
@@ -50,7 +51,7 @@
       DIM STAY_PROFILE: rows inserted 80000
       DIM STAY_PROFILE: source rows differing from the warehouse (not changed) 0
       DIM STAY_PROFILE: rows in total 80000
-  ok  dimension GUEST (SCD2, IsCurrent)  [load_guest_dimension.sql]  (0.6s)
+  ok  dimension GUEST (SCD2, IsCurrent)  [load_guest_dimension.sql]  (0.7s)
       Step RowsAffected
       ---- ------------
       DIM GUEST: reference date 2024-12-31 NULL
@@ -58,7 +59,7 @@
       DIM GUEST: new versions of changed guests (old version IsCurrent = 0) 0
       DIM GUEST: rows in total 20000
       DIM GUEST: current rows 20000
-  ok  dimension EMPLOYEE (SCD2, ValidFrom / ValidTo / IsCurrent)  [load_employee_dimension.sql]  (0.8s)
+  ok  dimension EMPLOYEE (SCD2, ValidFrom / ValidTo / IsCurrent)  [load_employee_dimension.sql]  (0.9s)
       Step RowsAffected
       ---- ------------
       DIM EMPLOYEE: reference date 2024-12-31 NULL
@@ -73,7 +74,7 @@
       DIM EMPLOYEE: current versions 5050
       EmployeeID Role WorkExperience ValidFrom ValidTo IsCurrent
       ---------- ---- -------------- --------- ------- ---------
-  ok  BRIDGE_EMPLOYEE_HIERARCHY (rebuilt)  [load_employee_hierarchy_bridge.sql]  (0.6s)
+  ok  BRIDGE_EMPLOYEE_HIERARCHY (rebuilt)  [load_employee_hierarchy_bridge.sql]  (6.0s)
       Step RowsAffected
       ---- ------------
       BRIDGE: rows inserted (table rebuilt) 17290
@@ -82,10 +83,10 @@
       BRIDGE: top manager versions (no boss) 163
       BRIDGE: maximum depth 2
       BRIDGE: versions that reach no top manager (must be 0) 0
-  ok  clustered indexes (primary keys) of the dimensions  [create_clustered_indexes_dimensions.sql]  (0.5s)
+  ok  clustered indexes (primary keys) of the dimensions  [create_clustered_indexes_dimensions.sql]  (0.6s)
   ok  nonclustered indexes of the dimensions  [create_nonclustered_indexes_dimensions.sql]  (0.5s)
   ok  foreign keys of the dimensions (bridge -> EMPLOYEE)  [create_foreign_keys_dimensions.sql]  (0.3s)
-  ok  enable and validate the constraints of the dimensions  [enable_constraints_dimensions.sql]  (0.4s)
+  ok  enable and validate the constraints of the dimensions  [enable_constraints_dimensions.sql]  (0.3s)
 
 === facts
   ok  disable constraints / nonclustered indexes of the facts  [disable_constraints_facts.sql]  (0.3s)
@@ -94,7 +95,7 @@
       ---- ------------
       FACT STAY_FACT: rows inserted 79638
       FACT STAY_FACT: rows in total 79638
-  ok  fact GUEST_REQUEST  [load_guest_request_fact.sql]  (3.4s)
+  ok  fact GUEST_REQUEST  [load_guest_request_fact.sql]  (3.6s)
       Step RowsAffected
       ---- ------------
       FACT GUEST_REQUEST: rows inserted 127232
@@ -104,12 +105,12 @@
       STAY_FACT_Layout GUEST_REQUEST_Layout
       ---------------- --------------------
       partitioned (PS_MONTHLY_DATE) partitioned (PS_MONTHLY_DATE)
-  ok  nonclustered indexes of the facts  [create_nonclustered_indexes_facts.sql]  (2.6s)
-  ok  foreign keys of the facts  [create_foreign_keys_facts.sql]  (0.5s)
-  ok  enable and validate the constraints of the facts  [enable_constraints_facts.sql]  (0.4s)
+  ok  nonclustered indexes of the facts  [create_nonclustered_indexes_facts.sql]  (2.9s)
+  ok  foreign keys of the facts  [create_foreign_keys_facts.sql]  (0.6s)
+  ok  enable and validate the constraints of the facts  [enable_constraints_facts.sql]  (0.5s)
 
 === flat
-  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (16.9s)
+  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (18.8s)
       Step RowsAffected
       ---- ------------
       FLAT_TABLE: rows 79638
@@ -124,4 +125,4 @@
       -------------------
       0
 
-Done (38s)
+Done (47s)

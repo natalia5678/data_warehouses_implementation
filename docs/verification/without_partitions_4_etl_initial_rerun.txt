@@ -7,7 +7,7 @@
       StaysInSource RequestsInSource
       ------------- ----------------
       80000 127232
-  ok  hotel_data.csv (branches, employees) -> temporary tables temp_*  [create_load_temporary_tables_from_data_sources.sql]  (0.5s)
+  ok  hotel_data.csv (branches, employees) -> temporary tables temp_*  [create_load_temporary_tables_from_data_sources.sql]  (2.2s)
       File Rows
       ---- ----
       1.hotel_branches.csv 100
@@ -20,7 +20,7 @@
   --  dimension TIME: already complete, skipped (use --force-reference to run it anyway)
   --  dimension DATE: already complete, skipped (use --force-reference to run it anyway)
   --  dimension JUNK: already complete, skipped (use --force-reference to run it anyway)
-  ok  dimension HOTEL_BRANCH  [load_hotel_branch_dimension.sql]  (0.4s)
+  ok  dimension HOTEL_BRANCH  [load_hotel_branch_dimension.sql]  (0.3s)
       Step RowsAffected
       ---- ------------
       DIM HOTEL_BRANCH: rows inserted 0
@@ -32,7 +32,7 @@
       DIM ROOM: rows inserted 0
       DIM ROOM: source rows differing from the warehouse (not changed) 0
       DIM ROOM: rows in total 14200
-  ok  dimension STAY_PROFILE  [load_stay_profile_dimension.sql]  (0.7s)
+  ok  dimension STAY_PROFILE  [load_stay_profile_dimension.sql]  (0.8s)
       Step RowsAffected
       ---- ------------
       DIM STAY_PROFILE: stays of the period 80000
@@ -47,7 +47,7 @@
       DIM GUEST: new versions of changed guests (old version IsCurrent = 0) 0
       DIM GUEST: rows in total 20000
       DIM GUEST: current rows 20000
-  ok  dimension EMPLOYEE (SCD2, ValidFrom / ValidTo / IsCurrent)  [load_employee_dimension.sql]  (0.7s)
+  ok  dimension EMPLOYEE (SCD2, ValidFrom / ValidTo / IsCurrent)  [load_employee_dimension.sql]  (0.6s)
       Step RowsAffected
       ---- ------------
       DIM EMPLOYEE: reference date 2024-12-31 NULL
@@ -74,16 +74,16 @@
   ok  clustered indexes (primary keys) of the dimensions  [create_clustered_indexes_dimensions.sql]  (0.3s)
   ok  nonclustered indexes of the dimensions  [create_nonclustered_indexes_dimensions.sql]  (0.4s)
   ok  foreign keys of the dimensions (bridge -> EMPLOYEE)  [create_foreign_keys_dimensions.sql]  (0.3s)
-  ok  enable and validate the constraints of the dimensions  [enable_constraints_dimensions.sql]  (0.4s)
+  ok  enable and validate the constraints of the dimensions  [enable_constraints_dimensions.sql]  (0.3s)
 
 === facts
   ok  disable constraints / nonclustered indexes of the facts  [disable_constraints_facts.sql]  (0.3s)
-  ok  fact STAY_FACT  [load_stay_fact.sql]  (0.8s)
+  ok  fact STAY_FACT  [load_stay_fact.sql]  (0.7s)
       Step RowsAffected
       ---- ------------
       FACT STAY_FACT: rows inserted 0
       FACT STAY_FACT: rows in total 79638
-  ok  fact GUEST_REQUEST  [load_guest_request_fact.sql]  (1.0s)
+  ok  fact GUEST_REQUEST  [load_guest_request_fact.sql]  (0.9s)
       Step RowsAffected
       ---- ------------
       FACT GUEST_REQUEST: rows inserted 0
@@ -98,14 +98,14 @@
   ok  enable and validate the constraints of the facts  [enable_constraints_facts.sql]  (0.4s)
 
 === flat
-  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (11.0s)
+  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (12.1s)
       Step RowsAffected
       ---- ------------
       FLAT_TABLE: rows 79638
       FLAT_TABLE2: rows 127232
 
 === cleanup
-  ok  drop the temporary tables temp_*  [delete_temporary_tables.sql]  (0.3s)
+  ok  drop the temporary tables temp_*  [delete_temporary_tables.sql]  (0.4s)
       Step Count
       ---- -----
       temporary tables dropped 2
@@ -113,4 +113,4 @@
       -------------------
       0
 
-Done (24s)
+Done (26s)

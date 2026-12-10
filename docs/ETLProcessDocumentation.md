@@ -19,14 +19,15 @@ Contents:
 | Item | Value |
 |---|---|
 | LLM model | Claude Opus 5.5 (`claude-opus-5-5`, Anthropic), in all iterations |
-| AI environment | iterations 1–9 (2026-11-26): VS Code with the Claude Code extension; iterations 10–22 (2026-12-09 … 2026-12-10): Claude desktop app, Code tab (Claude Code) |
+| AI environment | iterations 1–9 (2026-11-26): VS Code with the Claude Code extension; iterations 10–31 (2026-12-09 … 2026-12-10): Claude desktop app, Code tab (Claude Code) |
 | Operating system | Windows 10 Home, PowerShell and Git Bash |
 | Runtime | Docker Desktop: SQL Server 2025 (`mcr.microsoft.com/mssql/server:2025-latest`) for the source database and for the warehouse, Cube (`cubejs/cube`) |
 | ETL languages | Python 3 (standard library only) running T-SQL scripts with `sqlcmd` |
 | Version control | Git, branch `etl_natala` (shared with the team on GitHub); each step of the plan is one commit |
 
 The AI worked as a coding agent inside the repository: it read files, ran commands (Docker, `sqlcmd`, Python, Git) and wrote
-the scripts. It had no access to the remote repository beyond what is described in the iterations; it never pushed.
+the scripts. It pushed to the team's GitHub repository only when the user asked for it: the branch `bartek` in iteration 9 and
+`etl_natala` in iterations 23 and 30.
 
 ## 2. Way of working with the AI
 
@@ -43,7 +44,7 @@ the scripts. It had no access to the remote repository beyond what is described 
   was approved (§4).
 - **One step at a time, tested before commit.** Every step was run in Docker on the real generated data, on both warehouse
   layouts where relevant, with extra SQL checks. Only then did the AI show the full commit message. Nothing was committed
-  without the user's approval ("Yes, commit"), and nothing was pushed.
+  without the user's approval ("Yes, commit"), and nothing was pushed unless the user asked for it.
 - **A log of every iteration (`docs/ai_log.md`).** The AI appended the user's prompts verbatim, what it did and what it
   verified. Section 7 of this document is that log.
 - **The user stays responsible.** Questions about the data and the design (how to treat requests dated before the hire date,
@@ -79,7 +80,20 @@ The work had two phases.
 | 6 | `c015eea` | STAY_FACT, GUEST_REQUEST |
 | 7 | `93a1eaa` | flat tables, README of the ETL |
 | 8 | `e5c90d4` | `03_verify.py`, seven check scripts, saved verification reports |
-| 9 | (this commit) | ETLDocumentation, ETLProcessDocumentation |
+| 9 | `77a5874` | ETLDocumentation, ETLProcessDocumentation |
+
+**Phase 3 (iterations 23–31, 2026-12-10): reviews and fixes.**
+
+- The AI reviewed its own changes against the task and the warehouse documentation (iteration 23). The user also had the code
+  reviewed by another LLM and asked the AI to check that review claim by claim against the code, the sample and the loaded data
+  (iteration 27).
+- Only the findings that change the loaded data, that already caused a problem, or that concern the documentation were fixed.
+  The others were measured and documented as assumptions and known limits (ETLDocumentation §11):
+
+| Commit | Content |
+|---|---|
+| `f243441` | a change of the reporting line starts a new EMPLOYEE version (wrong HotelManager in FLAT_TABLE2); ETLDocumentation corrections and §11 |
+| the commit with this version of the document | the extract step stops when an older period or csv follows a newer one; README and ETLDocumentation corrections; this document brought up to date |
 
 ## 4. Decisions taken by the team
 
@@ -91,6 +105,8 @@ The work had two phases.
 | When does a stay that crosses the cutoff enter STAY_FACT | check-in window / check-out window | **check-out window**: a complete stay with its survey and final request counts (iteration 13) |
 | How to verify | port of the sample's SQLFluff checks / SQL checks with a Python runner | **SQL checks + `03_verify.py`** (iteration 13) |
 | Delete the old source Docker volume with a different password | delete / keep | **delete** (iteration 14) |
+| How to fix the wrong HotelManager of 2025 requests | change the ETL / change the Task 4 view | **change the ETL**: a new employee version when the reporting line changes (iteration 29) |
+| Which review findings to fix | all / only the visible, important and documentation ones | **only the visible, important and documentation ones**; the others documented (iterations 30–31) |
 | Phase 1: Cube queries for Task 4 | JSON only / JSON + run check | **JSON + run check** (iteration 8) |
 | Phase 1: what to do with the early ETL work | park it on a branch / delete it | **park it** (iteration 8) |
 
@@ -121,6 +137,11 @@ generated data (ETLDocumentation §9). In addition, the AI did these checks duri
   then passed again after the values were restored (iteration 21).
 - **Cube.** The two KPI queries of the Cube Playground were run on the ETL-loaded warehouse. Their results equal an
   independent SQL computation of the MoM measures on the flat tables (iteration 22).
+- **Code reviews.** A review of the changes by the AI (iteration 23) and a review made with another LLM, whose every claim was
+  checked against the code and with queries on the loaded warehouse (iteration 27). Confirmed findings were fixed or measured
+  and documented.
+- **Negative tests of the run-order guard.** On the fully loaded warehouse, an older period (`--to 2024-12-31`) and an older csv
+  (`--csv 1`) were run; both stopped in the extract step, and the verification still passed (iteration 31).
 
 ## 6. Mistakes made by the AI and how they were found
 
@@ -147,6 +168,17 @@ or by comparing with the sample:
   - Both were found by checking the data before the run (iteration 17).
 - **Documentation draft.** Two statements of the first draft of ETLDocumentation were not true for the code (the JUNK step's
   behaviour, an assumed cause of a data issue) and were corrected before the PDF was made (iteration 22).
+- **Hierarchy across a promotion.** The bridge linked an employee version to every overlapping version of its boss. After
+  EMP0101's promotion its receptionists reached two Head Managers, and FLAT_TABLE2 showed the old one for their 2025 requests.
+  Found by the review made with another LLM (iterations 27–29).
+- **Wrong statements in the documents.** ETLDocumentation said that every script reads the source with OPENQUERY and gave a
+  wrong reason for the DATE range; the README said that every script keeps its temporary tables with `--keep_temporary_tables`;
+  this document said that the AI never pushed, and two counts in iterations 17 and 18 were wrong. Found by the reviews and
+  corrected (iterations 30–31).
+- **A broken helper in the user's instructions.** A PowerShell helper in the AI's step-by-step check guide swallowed the
+  `-Q` / `-i` arguments, so the warehouse was not dropped and the user's initial load ran on a fully loaded warehouse. Found
+  from the user's output (iteration 25). It also showed that an older period could be loaded after a newer one; a guard was
+  added (iteration 31).
 
 ## 7. Iterations: prompts, results, verification
 
@@ -591,7 +623,7 @@ refer to the current data.
 
 **Verification:**
 - Initial (`--to 2024-12-31 --csv 1`): GUEST 20,000; EMPLOYEE 5,463 versions of 5,050 employees, 5,050 current, 0 name differences against the source system; bridge 17,290 rows, max depth 2, 0 versions without a top manager. Rerun: 0 new rows, bridge identical.
-- Incremental after `2.MarbleGuestRequest.sql` (`--from 2025-01-01 --csv 2`, @Ref 2025-04-06): EMP0101 Receptionist version closed (ValidTo 2025-01-01, IsCurrent 0), Head Manager version from 2025-01-02 current; 681 new employee versions (EMP0101 + 680 work-experience anniversaries), 413 new guest versions (age band changed); bridge 20,234 rows. EMP0101 manages 4 subordinate versions as Receptionist and 7 as Head Manager (IsTop only as Head Manager). Rerun: 0 new rows.
+- Incremental after `2.MarbleGuestRequest.sql` (`--from 2025-01-01 --csv 2`, @Ref 2025-04-06): EMP0101 Receptionist version closed (ValidTo 2025-01-01, IsCurrent 0), Head Manager version from 2025-01-02 current; 681 new employee versions (EMP0101 + 680 work-experience anniversaries), 413 new guest versions (age band changed); bridge 20,234 rows. EMP0101 manages 4 subordinate versions as Receptionist and 8 as Head Manager (IsTop only as Head Manager). [Corrected in iteration 31: the first version of this entry said 7.] Rerun: 0 new rows.
 - Additional integrity queries, all 0: EMPLOYEE gaps / overlaps, open ValidTo without IsCurrent, keys without exactly one current version, WorkExperience inconsistent with ValidFrom; GUEST keys without exactly one current row, versions identical to the previous one; top versions that are not Head Managers and Head Manager versions that are not top (175); versions without a depth-0 row.
 - The full default pipeline (all steps, including cleanup) runs in order.
 
@@ -610,7 +642,7 @@ refer to the current data.
 - For the tests the warehouse was dropped and created again from `dw_creation_scripts` in both layouts (tables, extended properties, views, flat tables; without the Task 4 sample load and the `04_` scripts, which the ETL now replaces).
 
 **Verification:**
-- Without partitions, initial run: exactly the 38 indexes of the `04_` scripts exist and are enabled (9 clustered PKs + 8 nonclustered of the dimensions; 2 CCIs, 2 nonclustered PKs and 16 indexes of the facts); 16 foreign keys and 32 check constraints enabled and trusted.
+- Without partitions, initial run: exactly the 38 indexes of the `04_` scripts exist and are enabled (9 clustered PKs + 9 nonclustered of the dimensions [corrected in iteration 31: the first version said 8]; 2 CCIs, 2 nonclustered PKs and 16 indexes of the facts); 16 foreign keys and 32 check constraints enabled and trusted.
 - Incremental run: after the disable steps 25 indexes and all 16 foreign keys were disabled; after the run 0 disabled indexes, all foreign keys / checks trusted again.
 - With partitions (initial + incremental): both layouts reported as partitioned; all fact indexes (CCIs, PKs, 16 indexes) on PS_MONTHLY_DATE; 38 indexes enabled, 16 FKs and 32 checks trusted.
 
@@ -705,3 +737,199 @@ refer to the current data.
 - Every number in ETLDocumentation was taken from the saved reports in `docs/verification/` or from queries on the loaded warehouse.
 - Two claims of the draft were checked against the scripts and corrected: the JUNK step reports an unknown source category but does not stop, and the cause of the hire-date issue is not known, so it is not stated.
 - Additional: the two KPI queries of the Cube Playground (`kpi1_…`, `kpi2_…`) were run through the Cube REST API on the ETL-loaded warehouse. The results equal an independent SQL computation of the MoM measures on FLAT_TABLE / FLAT_TABLE2 to six decimal places.
+
+---
+
+### Iteration 23 – 2026-12-10 – step 9 commit, code review, push
+
+**Prompts (user):**
+> commit
+
+> /code-review high review our changes to natalia's branch in regard to task instruction and whether it is inline with our data-warehouse documentation
+
+> thats it for today, push to remote our commits , we will deal with bugs later
+
+**What AI did:**
+- Committed step 9 (`77a5874`).
+- Reviewed the nine commits on `etl_natala` (since `ff95cd2`) against the Task 5 instruction, relational design §3 and the semantic layer design. It reported 9 findings, 3 of them important:
+  - an unresolved request (ResolutionTime NULL) aborts the GUEST_REQUEST load, and a stay whose survey comes later is never loaded;
+  - re-running an older period after a newer one creates wrong GUEST age-band versions;
+  - ETLDocumentation does not name its deviations from the relational design for EMPLOYEE SCD2.
+- Pushed `etl_natala` to origin, a fast-forward with nothing new on the remote. CLAUDE.md and ai_log stay local. GitHub warned that `1.MarbleGuestRequest.sql` is 62 MB.
+
+**Verification:**
+- Each finding is tied to a concrete scenario, for example the NULL ResolutionTime path, which was checked against the source DDL (`ResolutionTime DATETIME` is nullable) and the warehouse DDL (`Id_ResolutionDate NOT NULL`).
+- The findings are recorded in CLAUDE.md §10 to be fixed later.
+
+---
+
+### Iteration 24 – 2026-12-10 – how to check the solution by hand
+
+**Prompt (user):**
+> first of all tell me step by step how can i check whether everything works
+
+**What AI did:**
+- Wrote step-by-step instructions for the user to run and check the solution on their own machine:
+  - start the containers and create a fresh warehouse from `dw_creation_scripts/`;
+  - clean and load the source in two snapshots;
+  - run the initial and incremental ETL, each followed by `03_verify.py` and a rerun that must insert 0 rows;
+  - check EMP0101's SCD2 history by hand and the Cube KPI values against ETLDocumentation §8.
+- No code was changed.
+
+---
+
+### Iteration 25 – 2026-12-10 – the manual check went wrong: broken helper in the instructions
+
+**Prompts (user):**
+> (pasted error: `can't open file '...\DataWarehouses\orchestration\02_ETL.py'`) for initial load
+
+> i messes up run initial load twice
+
+**What AI did:**
+- The first error came from a terminal opened in the wrong folder; the AI told the user to run the commands from `etl_process_scripts`.
+- After the second message the AI read the user's terminal and found a mistake of its own. The PowerShell helper `Invoke-DwSql` it had given (`param($Arg, $Value)`) never passed `-Q` / `-i` to sqlcmd: a simple PowerShell function puts unknown `-X` arguments into `$args`. So sqlcmd ran with no query, and the warehouse was neither dropped nor recreated.
+- The user's run of the initial ETL therefore went against the old, fully loaded, partitioned warehouse.
+  - It inserted 0 facts, as a rerun should.
+  - It created 413 wrong GUEST versions: review finding 2 (older period rerun) happened for real.
+  - The flat-table step was interrupted with Ctrl+C. It runs for about 15 s without printing anything.
+- The second load of `1.MarbleGuestRequest.sql` failed on a duplicate key and was rolled back, as designed, so the source stayed correct.
+- Tested a corrected helper (`@args` splatting) against the container before giving it to the user again.
+
+---
+
+### Iteration 26 – 2026-12-10 – step-by-step guide for the user
+
+**Prompts (user):**
+> once again step by step what should i run in which terminal or can it be done easier just running certain files
+
+> (interrupted) i do not want one file to run, just tell me step by step once again how do i use this project , which commands should i run which files in which order what the output should be
+
+**What AI did:**
+- Started writing a one-command scenario script; the user stopped it, and no file was created.
+- Wrote the run guide again: one terminal, the commands in order, and the expected output of each step.
+  - The helper function is the corrected one, tested in iteration 25.
+  - The expected numbers come from the saved reports in `docs/verification/`.
+
+---
+
+### Iteration 27 – 2026-12-10 – checking a second code review (made with another LLM)
+
+**Prompt (user):**
+> i remember there were some bugs, i conducted code review with another llm , here is the output, go trough it
+> (followed by the pasted review: 9 numbered bugs, low-severity notes, a compliance matrix and documentation issues)
+
+**What AI did:**
+- Checked every claim of the pasted review against:
+  - the scripts and the Task 4 views (`05_flat_table_view.sql`);
+  - the source and warehouse DDL, and the process specification;
+  - john-book's `load_seller_dimension.sql` (read only);
+  - queries on the loaded warehouse.
+- Confirmed:
+  - The claims that overlap with iteration 23 (older-period rerun, NULL reference date, open requests, late surveys) and the nullable source ratings.
+  - EMPLOYEE versions only stints and work-experience bands; john-book also versions surname and education changes.
+  - A real data error: FlatTable2 shows the wrong HotelManager for 2025 requests of EMP0101's subordinates. REQ00130776, REQ00130921 and REQ00130767 show Riley Morgan instead of Matthew Bradshaw; 21 requests by the AI's count. Cause: the bridge links an employee version to every overlapping boss version.
+  - The 5-year WorkExperience boundary differs between the ETL and the view. It is latent: the longest tenure on any request is 2.3 years.
+  - The older-csv guard of the bridge is too weak (latent).
+  - KeepTemporary is not read by any script; validation gaps in the extract script; the `@Closed` report counter overcounts.
+  - All the listed documentation errors.
+- Not confirmed: a bad `--from` date in `03_verify.py` is reported by argparse and does not crash.
+- Severities adjusted:
+  - The flat-table manager error is a real bug in the current data, so more urgent than "medium".
+  - The NULL reference date and the older-csv guard need unusual runs, so less urgent than "high".
+- Recorded the confirmed items in CLAUDE.md §10. Nothing was fixed yet.
+
+---
+
+### Iteration 28 – 2026-12-10 – bug 6 explained
+
+**Prompt (user):**
+> explain that bug 6 more in detail i do not understand the problem
+
+**What AI did:**
+- Queried EMP2501's versions, its bridge paths and its rows in FlatTable2, and explained the bug with them.
+  - EMP2501 has one version, from 2024-12-11, open.
+  - Its boss EMP0101 has two versions: Receptionist under EMP0001 up to 2025-01-01, Head Manager from 2025-01-02. Both overlap EMP2501's version, so the bridge stores two undated paths to the top: EMP0001 at depth 2 and EMP0101 at depth 1.
+  - FlatTable2 checks the date only on the top manager and takes the deepest path. Its 8 requests of 2025 therefore show HotelManager Riley Morgan instead of Matthew Bradshaw, and DepartmentManager Edward Matthews (the employee himself).
+  - The Cube hierarchy (cube EmployeeHierarchy) reads the same undated bridge, so EMP2501's requests of both years roll up to both Head Managers.
+- Explained the two ways to fix it: split the subordinate's version when its boss's reporting line changes (ETL), or check the date on the middle manager (Task 4 view; this does not fix the Cube roll-up).
+
+---
+
+### Iteration 29 – 2026-12-10 – fixing the wrong HotelManager (bug 6) in the ETL
+
+**Prompt (user):**
+> Fix in the ETL
+
+**What AI did:**
+- `etl/load_employee_dimension.sql`: a change of the reporting line now starts a new employee version on the day of the change.
+  - A later stint of an employee (a new position) is a change for all its subordinates.
+  - The dates are passed down the hierarchy until no new date appears (table `#LineChange`).
+  - A date counts for a stint only when it falls inside it.
+  - The WorkExperience band and AgeCategory of the new version are computed as before.
+- `etl/load_employee_hierarchy_bridge.sql`: header comment only, explaining why one version now has one reporting line.
+- `verification/check_bridge.sql`: two new checks:
+  - the direct bosses of a version are one person in one position;
+  - the top managers of a version are one person.
+- Reran the full scenario on both layouts from scratch (outputs in `docs/verification/`):
+  - 65 PASS without partitions and 68 PASS with partitions, 0 FAIL; reruns insert 0 rows.
+  - The initial run is unchanged: 5,463 versions, bridge 17,290.
+  - The incremental run inserts 685 versions: EMP0101's promotion, 680 anniversaries, and 4 reporting-line versions from 2025-01-02 (EMP2401, EMP2501, EMP2601, EMP4401). It closes 684 versions. EMPLOYEE now has 6,148 rows and the bridge 20,238.
+- Extra verification:
+  - All 23 requests of 2025 of these four receptionists show HotelManager Matthew Bradshaw in FLAT_TABLE2 (before: Riley Morgan).
+  - No request has more than one top-manager person valid on its date.
+- Updated ETLDocumentation §5.2 (the rule, a new EMP2501 example), §5.3 and §9 (numbers), and rebuilt its PDF.
+- The Task 4 view was not changed.
+- Committed after the user's approval ("Yes, commit") as `7b4b506` on `etl_natala`. Not pushed.
+
+---
+
+### Iteration 30 – 2026-12-10 – which remaining bugs need fixing; ETLDocumentation corrections
+
+**Prompts (user):**
+> tell me more about the rest of the bugs, is changing them actually neccessary now ?
+
+> okay fix also ETLDocumentation, do not touch processDocumentation yet, add this to this commit with bug 6 and push
+
+**What AI did:**
+- Measured the remaining bugs on the source and the warehouse:
+  - 0 requests without a resolution time, 0 stays without a survey, 0 empty ratings.
+  - The "versions closed" report of the incremental run (684) equals the true count.
+  - Of the 12,152 requests with another employee age band, 10,479 are dated before the hire date and 1,673 fall inside a version.
+- Recommended documenting them rather than changing code.
+- ETLDocumentation corrections:
+  - OPENQUERY versus four-part names.
+  - The reason why DATE reaches 2025: 8 requests resolved in January 2025.
+  - The idempotency claim now requires loading in time order.
+  - A table of the EMPLOYEE differences from the relational design: ValidFrom, WorkExperience, ValidTo, AgeCategory.
+  - DepartmentManager NULL 85,948 (was 85,935). The 13 requests between a receptionist's start and EMP0101's start used to show the receptionist himself as DepartmentManager; the bug 6 fix made them NULL, by the view's rule.
+  - New §11 "Assumptions and known limits": complete records, order of runs, unversioned employee attributes, the 5-year boundary.
+- Rebuilt the PDF (14 pages). ETLProcessDocumentation untouched, as asked.
+- Amended `7b4b506` with the ETLDocumentation corrections after the user's approval ("Yes, amend and push"): commit `f243441`, pushed to `origin/etl_natala` (77a5874..f243441, no force needed).
+
+---
+
+### Iteration 31 – 2026-12-10 – run-order guard, README and both documents corrected
+
+**Prompt (user):**
+> okay once again, if there are some bugs that are visible , important or about documentation fix
+
+**What AI did:**
+- Run-order guard (the finding that had already caused wrong data in iteration 25). `create_load_temporary_tables_from_data_sources.sql` now stops before anything is loaded:
+  - error 50037 when `--to` is earlier than the newest check-out or request date already in the facts;
+  - error 50038 when the csv lacks a position stint (EmployeeID + date of acceptance) that EMPLOYEE already holds, i.e. an older csv.
+- The bridge's own check (THROW 50060) now compares EmployeeID and date of acceptance, not only EmployeeID.
+- `etl_process_scripts/README.md`:
+  - corrected the sentence about `--keep_temporary_tables`: the raw tables are always dropped by the extract script, and the flag only skips the last cleanup step;
+  - described the run-order guard.
+- ETLDocumentation: §1 and §11 describe the guard. Rebuilt its PDF.
+- ETLProcessDocumentation:
+  - corrected the intro: who pushed and when, commit `77a5874` instead of "(this commit)", phase 3 (reviews and fixes), the new decisions, the reviews and negative tests, and the AI's mistakes found by the reviews;
+  - corrected two counts in iterations 17 (8 subordinate versions, not 7) and 18 (9 nonclustered dimension indexes, not 8);
+  - rebuilt from this log, with iterations 1–31.
+- Not changed, documented in ETLDocumentation §11 instead: open requests and late surveys (none in the data), unversioned employee attributes, the 5-year boundary.
+- Verification:
+  - Full scenario from scratch on both layouts: 65 / 68 PASS, 0 FAIL; reruns insert 0 rows.
+  - Negative tests on the fully loaded partitioned warehouse:
+    - `--to 2024-12-31 --csv 2` stopped with 50037;
+    - `--from 2025-01-01 --csv 1` stopped with 50038;
+    - the warehouse was unchanged (20,413 guests, 6,148 employee versions) and `03_verify.py` passed all checks.

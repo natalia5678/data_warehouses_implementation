@@ -7,7 +7,7 @@
       StaysInSource RequestsInSource
       ------------- ----------------
       100000 159517
-  ok  hotel_data.csv (branches, employees) -> temporary tables temp_*  [create_load_temporary_tables_from_data_sources.sql]  (0.5s)
+  ok  hotel_data.csv (branches, employees) -> temporary tables temp_*  [create_load_temporary_tables_from_data_sources.sql]  (2.4s)
       File Rows
       ---- ----
       2.hotel_branches.csv 100
@@ -77,11 +77,11 @@
   ok  clustered indexes (primary keys) of the dimensions  [create_clustered_indexes_dimensions.sql]  (0.3s)
   ok  nonclustered indexes of the dimensions  [create_nonclustered_indexes_dimensions.sql]  (0.4s)
   ok  foreign keys of the dimensions (bridge -> EMPLOYEE)  [create_foreign_keys_dimensions.sql]  (0.3s)
-  ok  enable and validate the constraints of the dimensions  [enable_constraints_dimensions.sql]  (0.4s)
+  ok  enable and validate the constraints of the dimensions  [enable_constraints_dimensions.sql]  (0.3s)
 
 === facts
   ok  disable constraints / nonclustered indexes of the facts  [disable_constraints_facts.sql]  (0.4s)
-  ok  fact STAY_FACT  [load_stay_fact.sql]  (0.4s)
+  ok  fact STAY_FACT  [load_stay_fact.sql]  (0.5s)
       Step RowsAffected
       ---- ------------
       FACT STAY_FACT: rows inserted 0
@@ -96,12 +96,12 @@
       STAY_FACT_Layout GUEST_REQUEST_Layout
       ---------------- --------------------
       partitioned (PS_MONTHLY_DATE) partitioned (PS_MONTHLY_DATE)
-  ok  nonclustered indexes of the facts  [create_nonclustered_indexes_facts.sql]  (2.2s)
+  ok  nonclustered indexes of the facts  [create_nonclustered_indexes_facts.sql]  (2.1s)
   ok  foreign keys of the facts  [create_foreign_keys_facts.sql]  (0.3s)
   ok  enable and validate the constraints of the facts  [enable_constraints_facts.sql]  (0.8s)
 
 === flat
-  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (27.6s)
+  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (26.2s)
       Step RowsAffected
       ---- ------------
       FLAT_TABLE: rows 100000
@@ -116,4 +116,4 @@
       -------------------
       0
 
-Done (40s)
+Done (41s)

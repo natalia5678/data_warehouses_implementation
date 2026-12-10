@@ -92,7 +92,9 @@ The generated source data is split into two snapshots, cut off at 2024-12-31 23:
 | `delete_temporary_tables.sql` | drops every table and function whose name starts with `temp_` (the last step, skipped with `--keep_temporary_tables`) |
 
 The same pipeline serves an empty warehouse and a loaded one, and both layouts of `dw_creation_scripts/` (the partitioned
-one is detected). Running the same period again inserts no rows.
+one is detected). Running the same period again inserts no rows. The periods and the csv versions must be loaded in time
+order: the extract step stops before anything is loaded when the period ends before data already in the warehouse (error 50037)
+or when the csv lacks a position stint that EMPLOYEE already holds, i.e. an older csv (error 50038).
 
 ## Verification of the loaded data warehouse (folder `verification/`)
 
@@ -207,9 +209,10 @@ All temporary tables are created in **MarbleGuestRequestDW** and their names sta
 no temporary tables: it is read through the linked server. Work tables that live only inside one script are `#` tables
 (dropped automatically when the script ends).
 
-Every script that makes a temporary table drops it at its end (unless the ETL runs with `--keep_temporary_tables`). The tables
-of the two csv files are used by more than one script, so no single load script can drop them; the separate script
-`delete_temporary_tables.sql` (the last step) drops everything named `temp_%`.
+The raw tables of the extract step are dropped by that script itself, always. The typed tables of the two csv files are used
+by more than one script, so no single load script can drop them; the separate script `delete_temporary_tables.sql` (the last
+step) drops everything named `temp_%`. `--keep_temporary_tables` skips this last step, so `temp_CsvBranch` and
+`temp_CsvEmployee` stay for inspection.
 
 | Table | Made by | Used by | Dropped by |
 |---|---|---|---|

@@ -3,11 +3,12 @@
   period 1900-01-01 .. 2024-12-31,  csv files 1.hotel_branches.csv / 1.hotel_employees.csv
 
 === extract
-  ok  linked server MARBLESRC to the source database MarbleGuestRequest  [create_link_to_data_source.sql]  (0.5s)
+  ok  linked server MARBLESRC to the source database MarbleGuestRequest  [create_link_to_data_source.sql]  (0.4s)
       StaysInSource RequestsInSource
       ------------- ----------------
       80000 127232
-  ok  hotel_data.csv (branches, employees) -> temporary tables temp_*  [create_load_temporary_tables_from_data_sources.sql]  (0.5s)
+  ok  hotel_data.csv (branches, employees) -> temporary tables temp_*  [create_load_temporary_tables_from_data_sources.sql]  (0.4s)
+      Warning: Null value is eliminated by an aggregate or other SET operation.
       File Rows
       ---- ----
       1.hotel_branches.csv 100
@@ -21,36 +22,36 @@
       TimeRowsAdded TimeRowsTotal RowsWithIdNotEqualHour
       ------------- ------------- ----------------------
       24 24 0
-  ok  dimension DATE  [create_load_date_dimension.sql]  (0.8s)
+  ok  dimension DATE  [create_load_date_dimension.sql]  (0.6s)
       DateFrom DateTo DateRowsAdded DateRowsTotal
       -------- ------ ------------- -------------
       2023-01-01 2025-12-31 1096 1096
-  ok  dimension JUNK  [create_load_junk_dimension.sql]  (0.5s)
+  ok  dimension JUNK  [create_load_junk_dimension.sql]  (0.4s)
       JunkRowsAdded JunkRowsTotal
       ------------- -------------
       12 12
       CategoryInSourceNotInJunk
       -------------------------
-  ok  dimension HOTEL_BRANCH  [load_hotel_branch_dimension.sql]  (0.4s)
+  ok  dimension HOTEL_BRANCH  [load_hotel_branch_dimension.sql]  (0.3s)
       Step RowsAffected
       ---- ------------
       DIM HOTEL_BRANCH: rows inserted 100
       DIM HOTEL_BRANCH: source rows differing from the warehouse (not changed) 0
       DIM HOTEL_BRANCH: rows in total 100
-  ok  dimension ROOM  [load_room_dimension.sql]  (0.5s)
+  ok  dimension ROOM  [load_room_dimension.sql]  (0.4s)
       Step RowsAffected
       ---- ------------
       DIM ROOM: rows inserted 14200
       DIM ROOM: source rows differing from the warehouse (not changed) 0
       DIM ROOM: rows in total 14200
-  ok  dimension STAY_PROFILE  [load_stay_profile_dimension.sql]  (1.3s)
+  ok  dimension STAY_PROFILE  [load_stay_profile_dimension.sql]  (1.2s)
       Step RowsAffected
       ---- ------------
       DIM STAY_PROFILE: stays of the period 80000
       DIM STAY_PROFILE: rows inserted 80000
       DIM STAY_PROFILE: source rows differing from the warehouse (not changed) 0
       DIM STAY_PROFILE: rows in total 80000
-  ok  dimension GUEST (SCD2, IsCurrent)  [load_guest_dimension.sql]  (0.7s)
+  ok  dimension GUEST (SCD2, IsCurrent)  [load_guest_dimension.sql]  (0.6s)
       Step RowsAffected
       ---- ------------
       DIM GUEST: reference date 2024-12-31 NULL
@@ -58,7 +59,7 @@
       DIM GUEST: new versions of changed guests (old version IsCurrent = 0) 0
       DIM GUEST: rows in total 20000
       DIM GUEST: current rows 20000
-  ok  dimension EMPLOYEE (SCD2, ValidFrom / ValidTo / IsCurrent)  [load_employee_dimension.sql]  (0.8s)
+  ok  dimension EMPLOYEE (SCD2, ValidFrom / ValidTo / IsCurrent)  [load_employee_dimension.sql]  (0.7s)
       Step RowsAffected
       ---- ------------
       DIM EMPLOYEE: reference date 2024-12-31 NULL
@@ -73,7 +74,7 @@
       DIM EMPLOYEE: current versions 5050
       EmployeeID Role WorkExperience ValidFrom ValidTo IsCurrent
       ---------- ---- -------------- --------- ------- ---------
-  ok  BRIDGE_EMPLOYEE_HIERARCHY (rebuilt)  [load_employee_hierarchy_bridge.sql]  (0.7s)
+  ok  BRIDGE_EMPLOYEE_HIERARCHY (rebuilt)  [load_employee_hierarchy_bridge.sql]  (5.9s)
       Step RowsAffected
       ---- ------------
       BRIDGE: rows inserted (table rebuilt) 17290
@@ -82,30 +83,30 @@
       BRIDGE: top manager versions (no boss) 163
       BRIDGE: maximum depth 2
       BRIDGE: versions that reach no top manager (must be 0) 0
-  ok  clustered indexes (primary keys) of the dimensions  [create_clustered_indexes_dimensions.sql]  (0.6s)
-  ok  nonclustered indexes of the dimensions  [create_nonclustered_indexes_dimensions.sql]  (0.5s)
-  ok  foreign keys of the dimensions (bridge -> EMPLOYEE)  [create_foreign_keys_dimensions.sql]  (0.4s)
-  ok  enable and validate the constraints of the dimensions  [enable_constraints_dimensions.sql]  (0.4s)
+  ok  clustered indexes (primary keys) of the dimensions  [create_clustered_indexes_dimensions.sql]  (0.5s)
+  ok  nonclustered indexes of the dimensions  [create_nonclustered_indexes_dimensions.sql]  (0.4s)
+  ok  foreign keys of the dimensions (bridge -> EMPLOYEE)  [create_foreign_keys_dimensions.sql]  (0.3s)
+  ok  enable and validate the constraints of the dimensions  [enable_constraints_dimensions.sql]  (0.3s)
 
 === facts
-  ok  disable constraints / nonclustered indexes of the facts  [disable_constraints_facts.sql]  (0.4s)
-  ok  fact STAY_FACT  [load_stay_fact.sql]  (2.3s)
+  ok  disable constraints / nonclustered indexes of the facts  [disable_constraints_facts.sql]  (0.3s)
+  ok  fact STAY_FACT  [load_stay_fact.sql]  (2.1s)
       Step RowsAffected
       ---- ------------
       FACT STAY_FACT: rows inserted 79638
       FACT STAY_FACT: rows in total 79638
-  ok  fact GUEST_REQUEST  [load_guest_request_fact.sql]  (3.4s)
+  ok  fact GUEST_REQUEST  [load_guest_request_fact.sql]  (3.0s)
       Step RowsAffected
       ---- ------------
       FACT GUEST_REQUEST: rows inserted 127232
       FACT GUEST_REQUEST: requests dated outside every version of their employee (nearest version used) 105295
       FACT GUEST_REQUEST: rows in total 127232
-  ok  clustered columnstore indexes + primary keys of the facts  [create_clustered_columnstore_index_facts.sql]  (1.7s)
+  ok  clustered columnstore indexes + primary keys of the facts  [create_clustered_columnstore_index_facts.sql]  (1.5s)
       STAY_FACT_Layout GUEST_REQUEST_Layout
       ---------------- --------------------
       not partitioned not partitioned
-  ok  nonclustered indexes of the facts  [create_nonclustered_indexes_facts.sql]  (2.4s)
-  ok  foreign keys of the facts  [create_foreign_keys_facts.sql]  (0.5s)
+  ok  nonclustered indexes of the facts  [create_nonclustered_indexes_facts.sql]  (2.2s)
+  ok  foreign keys of the facts  [create_foreign_keys_facts.sql]  (0.4s)
   ok  enable and validate the constraints of the facts  [enable_constraints_facts.sql]  (0.4s)
 
 === flat
@@ -116,7 +117,7 @@
       FLAT_TABLE2: rows 127232
 
 === cleanup
-  ok  drop the temporary tables temp_*  [delete_temporary_tables.sql]  (0.4s)
+  ok  drop the temporary tables temp_*  [delete_temporary_tables.sql]  (0.3s)
       Step Count
       ---- -----
       temporary tables dropped 2
@@ -124,4 +125,4 @@
       -------------------
       0
 
-Done (34s)
+Done (37s)

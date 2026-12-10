@@ -32,8 +32,10 @@ FROM dbo.EMPLOYEE AS d
 LEFT JOIN dbo.temp_CsvEmployee AS c ON c.EmployeeID = d.EmployeeID AND c.DateOfAcceptance = d.DateOfAcceptance;
 
 IF EXISTS (SELECT 1 FROM #VersionBoss AS v
-           WHERE NOT EXISTS (SELECT 1 FROM dbo.temp_CsvEmployee AS c WHERE c.EmployeeID = v.EmployeeID))
-    THROW 50060, 'An EMPLOYEE version has no row in hotel_employees.csv - load the newest csv (--csv).', 1;
+           WHERE NOT EXISTS (SELECT 1 FROM dbo.temp_CsvEmployee AS c
+                             WHERE c.EmployeeID = v.EmployeeID AND c.DateOfAcceptance = (SELECT e.DateOfAcceptance FROM dbo.EMPLOYEE AS e
+                                                                                         WHERE e.Id_Employee = v.Id_Employee)))
+    THROW 50060, 'An EMPLOYEE version has no stint (EmployeeID + date of acceptance) in hotel_employees.csv - load the newest csv (--csv).', 1;
 IF EXISTS (SELECT 1 FROM #VersionBoss AS v WHERE v.Boss IS NOT NULL
            AND NOT EXISTS (SELECT 1 FROM dbo.EMPLOYEE AS b WHERE b.EmployeeID = v.Boss))
     THROW 50061, 'A boss of an employee has no version in EMPLOYEE - run the step load_employee first.', 1;

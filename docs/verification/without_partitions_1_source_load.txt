@@ -1,6 +1,6 @@
 
 === Data source MarbleGuestRequest (mssql-source-db): 1.MarbleGuestRequest.sql
-  ok  load 1.MarbleGuestRequest.sql  (24.1s)
+  ok  load 1.MarbleGuestRequest.sql  (21.8s)
       Table Rows
       ----- ----
       BRANCH 100
@@ -11,4 +11,4 @@
       REQUEST 127232
       SURVEY 79638
 
-Done (24s)
+Done (22s)

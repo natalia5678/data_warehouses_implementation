@@ -8,9 +8,14 @@
 -- message instead of a cryptic BULK INSERT error. Both tables are read by several dimension scripts (HOTEL_BRANCH, EMPLOYEE,
 -- bridge), so they are dropped only by delete_temporary_tables.sql.
 -- The operational database itself is NOT copied: the load scripts read it through the linked server MARBLESRC.
+-- Order of runs: the periods and the csv versions must be loaded in time order. Before anything is loaded, the script stops
+--   * when the period ends before data already in the warehouse (an older period after a newer one would give the guests
+--     the age band of the older date and create wrong GUEST versions), and
+--   * when the csv lacks a position stint that EMPLOYEE already holds (an older csv after a newer one).
 --
 -- sqlcmd variables:  SourceDir   folder with the files as seen by the container (/dw_data/sources)
 --                    CsvPart     N, the version of the files
+--                    ToDate      the end of the period (yyyy-mm-dd)
 :on error exit
 USE MarbleGuestRequestDW;
 GO
@@ -64,6 +69,22 @@ IF EXISTS (SELECT 1 FROM dbo.temp_CsvEmployee AS e
 
 IF EXISTS (SELECT EmployeeID FROM dbo.temp_CsvEmployee GROUP BY EmployeeID, DateOfAcceptance HAVING COUNT(*) > 1)
     THROW 50036, '$(CsvPart).hotel_employees.csv: two rows of one employee with the same date of acceptance (one position stint per date).', 1;
+
+-- order of runs (see the header); on an empty warehouse both checks pass
+DECLARE @LoadedUpTo DATE, @Msg NVARCHAR(400);
+SELECT @LoadedUpTo = MAX(x.[Date])
+FROM (SELECT MAX(d.[Date]) AS [Date] FROM dbo.STAY_FACT AS f JOIN dbo.[DATE] AS d ON d.Id_Date = f.Id_CheckoutDate
+      UNION ALL
+      SELECT MAX(d.[Date]) FROM dbo.GUEST_REQUEST AS f JOIN dbo.[DATE] AS d ON d.Id_Date = f.Id_RequestDate) AS x;
+IF CAST('$(ToDate)' AS DATE) < @LoadedUpTo
+BEGIN
+    SET @Msg = CONCAT(N'The period ends on $(ToDate), but the warehouse already holds stays and requests up to ', CONVERT(CHAR(10), @LoadedUpTo, 23),
+                      N' - load the periods in time order (an older period would create wrong GUEST versions).');
+    THROW 50037, @Msg, 1;
+END;
+IF EXISTS (SELECT 1 FROM dbo.EMPLOYEE AS d
+           WHERE NOT EXISTS (SELECT 1 FROM dbo.temp_CsvEmployee AS c WHERE c.EmployeeID = d.EmployeeID AND c.DateOfAcceptance = d.DateOfAcceptance))
+    THROW 50038, '$(CsvPart).hotel_employees.csv lacks a position stint that EMPLOYEE already holds - an older csv was chosen; use the newest one (--csv).', 1;
 
 SELECT '$(CsvPart).hotel_branches.csv' AS [File], COUNT(*) AS [Rows] FROM dbo.temp_CsvBranch
 UNION ALL

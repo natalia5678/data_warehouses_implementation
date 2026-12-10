@@ -3,11 +3,11 @@
   period 1900-01-01 .. 2024-12-31,  csv files 1.hotel_branches.csv / 1.hotel_employees.csv
 
 === extract
-  ok  linked server MARBLESRC to the source database MarbleGuestRequest  [create_link_to_data_source.sql]  (0.5s)
+  ok  linked server MARBLESRC to the source database MarbleGuestRequest  [create_link_to_data_source.sql]  (0.4s)
       StaysInSource RequestsInSource
       ------------- ----------------
       80000 127232
-  ok  hotel_data.csv (branches, employees) -> temporary tables temp_*  [create_load_temporary_tables_from_data_sources.sql]  (0.5s)
+  ok  hotel_data.csv (branches, employees) -> temporary tables temp_*  [create_load_temporary_tables_from_data_sources.sql]  (2.2s)
       File Rows
       ---- ----
       1.hotel_branches.csv 100
@@ -16,7 +16,7 @@
       ----------------------- ----
 
 === dimensions
-  ok  disable constraints / nonclustered indexes of the dimensions  [disable_constraints_dimensions.sql]  (0.4s)
+  ok  disable constraints / nonclustered indexes of the dimensions  [disable_constraints_dimensions.sql]  (0.3s)
   --  dimension TIME: already complete, skipped (use --force-reference to run it anyway)
   --  dimension DATE: already complete, skipped (use --force-reference to run it anyway)
   --  dimension JUNK: already complete, skipped (use --force-reference to run it anyway)
@@ -32,7 +32,7 @@
       DIM ROOM: rows inserted 0
       DIM ROOM: source rows differing from the warehouse (not changed) 0
       DIM ROOM: rows in total 14200
-  ok  dimension STAY_PROFILE  [load_stay_profile_dimension.sql]  (0.8s)
+  ok  dimension STAY_PROFILE  [load_stay_profile_dimension.sql]  (0.7s)
       Step RowsAffected
       ---- ------------
       DIM STAY_PROFILE: stays of the period 80000
@@ -78,7 +78,7 @@
 
 === facts
   ok  disable constraints / nonclustered indexes of the facts  [disable_constraints_facts.sql]  (0.4s)
-  ok  fact STAY_FACT  [load_stay_fact.sql]  (0.8s)
+  ok  fact STAY_FACT  [load_stay_fact.sql]  (0.7s)
       Step RowsAffected
       ---- ------------
       FACT STAY_FACT: rows inserted 0
@@ -89,16 +89,16 @@
       FACT GUEST_REQUEST: rows inserted 0
       FACT GUEST_REQUEST: requests dated outside every version of their employee (nearest version used) 0
       FACT GUEST_REQUEST: rows in total 127232
-  ok  clustered columnstore indexes + primary keys of the facts  [create_clustered_columnstore_index_facts.sql]  (0.4s)
+  ok  clustered columnstore indexes + primary keys of the facts  [create_clustered_columnstore_index_facts.sql]  (0.3s)
       STAY_FACT_Layout GUEST_REQUEST_Layout
       ---------------- --------------------
       partitioned (PS_MONTHLY_DATE) partitioned (PS_MONTHLY_DATE)
-  ok  nonclustered indexes of the facts  [create_nonclustered_indexes_facts.sql]  (2.3s)
+  ok  nonclustered indexes of the facts  [create_nonclustered_indexes_facts.sql]  (2.6s)
   ok  foreign keys of the facts  [create_foreign_keys_facts.sql]  (0.3s)
   ok  enable and validate the constraints of the facts  [enable_constraints_facts.sql]  (0.7s)
 
 === flat
-  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (15.6s)
+  ok  flat tables FLAT_TABLE, FLAT_TABLE2 (rebuilt from the views)  [load_flat_table.sql]  (16.3s)
       Step RowsAffected
       ---- ------------
       FLAT_TABLE: rows 79638
@@ -113,4 +113,4 @@
       -------------------
       0
 
-Done (29s)
+Done (31s)
