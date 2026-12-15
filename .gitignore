@@ -5,3 +5,14 @@
 # Python
 __pycache__/
 *.pyc
+
+data_sources/generated_data
+data_sources/1.hotel_branches.csv
+data_sources/2.hotel_branches.csv
+data_sources/1.hotel_employees.csv
+data_sources/2.hotel_employees.csv
+data_sources/1.MarbleGuestRequest.sql
+data_sources/2.MarbleGuestRequest.sql
+data_sources/MarbleGuestRequest.sql
+data_sources/hotel_branches.csv
+data_sources/hotel_employees.csv
