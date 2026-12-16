@@ -1,0 +1,3 @@
+# Needed only by data_sources/generate_data.py (the ETL uses the standard library only).
+# Pinned: another Faker version can generate different data from the same seed.
+faker==40.44.0

@@ -51,7 +51,9 @@ The reports of this scenario on both layouts of the warehouse are in `docs/verif
 
 ## Source data (folder `data_sources/`)
 
-The generated source data is split into two snapshots, cut off at 2024-12-31 23:59:59 by `data_sources/split_snapshots.py`:
+The data files are not in the repository: generate them locally with `data_sources/generate_data.py`, see
+[Generate the source data](../README.md#generate-the-source-data). The generated source data is split into two snapshots, cut
+off at 2024-12-31 23:59:59 by `data_sources/split_snapshots.py`:
 
 | File | Content |
 |---|---|

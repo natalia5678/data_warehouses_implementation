@@ -29,7 +29,8 @@ The project structure, the load approach and the index pipeline follow the cours
 - `cube/schema/` – Cube semantic model.
 - `queries/` – Cube Playground queries (JSON) and their SQL cross-check.
 - `data_sources/` – the source data for the ETL: the `MarbleGuestRequest` database (schema and INSERT snapshots) and
-  `hotel_data.csv` (two csv files per snapshot).
+  `hotel_data.csv` (two csv files per snapshot). Only the schema and the Python scripts are in the repository; the data
+  files are generated locally, see [Generate the source data](#generate-the-source-data).
 - `etl_process_scripts/` – the ETL process (Python orchestration and T-SQL scripts), see [ETL](#etl).
 
 ## Sample data (`bulk/`)
@@ -69,7 +70,7 @@ Scenarios included in the sample (November 2024 – February 2025; the "current 
 - Docker and Docker Compose.
 - A SQL Server client that supports `GO` batches (SQL Server Management Studio, Azure Data Studio or `sqlcmd`).
 - Free local ports 1433, 1434 (source database for the ETL) and 4000.
-- Python 3 (standard library only) for the ETL.
+- Python 3 (standard library only) for the ETL; the data generator also needs Faker (`requirements.txt`).
 
 ### Start the services
 
@@ -158,6 +159,30 @@ python orchestration/03_verify.py                             # verification (PA
 ```
 
 The verification reports of this scenario on both warehouse layouts are in `docs/verification/`.
+
+### Generate the source data
+
+The generated files are too big for GitHub (more than 100 MB per file), so they are listed in `.gitignore` and everyone
+generates them locally. Do this once before loading the source database, from the root folder of the repository:
+
+```powershell
+pip install -r requirements.txt
+New-Item -ItemType Directory -Force data_sources/generated_data
+cd data_sources/generated_data
+python ../generate_data.py
+Move-Item -Force hotel_*.csv ..
+cd ../..
+python data_sources/split_snapshots.py
+```
+
+1. `generate_data.py` writes its files to the current folder: the `.bulk` files stay in `data_sources/generated_data/`, the
+   two csv files are moved to `data_sources/`. It generates 1,000,000 stays and surveys and 1,599,556 requests.
+2. `split_snapshots.py` splits them at 2024-12-31 into the files used by the ETL: `1.` / `2.MarbleGuestRequest.sql`,
+   `1.` / `2.hotel_branches.csv` and `1.` / `2.hotel_employees.csv`.
+
+About 1.2 GB of free disk space is needed. The random seed and the Faker version are fixed, so everyone gets the same data.
+The reports in `docs/verification/` and the examples in the documentation (e.g. EMP0101) come from the earlier, smaller data
+set (100,000 stays, 159,517 requests).
 
 ## Semantic layer (Cube)
 
