@@ -1,0 +1,192 @@
+[
+  {
+    "id": "B01",
+    "description": "STAY_FACT selects stays by their CheckOutDate period (completed stays)",
+    "file": "load_stay_fact.sql",
+    "node": "expression",
+    "fragment": "CAST(s.CheckOutDate AS DATE) BETWEEN '2024-01-01' AND '2024-12-31'"
+  },
+  {
+    "id": "B02",
+    "description": "STAY_FACT links to the current version of the guest (IsCurrent = 1)",
+    "file": "load_stay_fact.sql",
+    "node": "expression",
+    "fragment": "g.GuestID = s.GuestID AND g.IsCurrent = 1"
+  },
+  {
+    "id": "B03",
+    "description": "STAY_FACT computes LengthOfStayDays as DATEDIFF(DAY, CheckinDate, CheckOutDate)",
+    "file": "load_stay_fact.sql",
+    "node": "insert_expression",
+    "fragment": "DATEDIFF(DAY, s.CheckinDate, s.CheckOutDate)",
+    "min_matches": 1,
+    "insert_table": "dbo.STAY_FACT",
+    "insert_column": "LengthOfStayDays"
+  },
+  {
+    "id": "B04",
+    "description": "STAY_FACT counts complaints using the 4 specification complaint categories",
+    "file": "load_stay_fact.sql",
+    "node": "case_expression",
+    "fragment": "CASE WHEN Category IN ('equipment issue', 'loud neighbor complaint', 'bad service complaint', 'other complaint') THEN 1 ELSE 0 END"
+  },
+  {
+    "id": "B05",
+    "description": "STAY_FACT links separately to check-in date and check-out date",
+    "file": "load_stay_fact.sql",
+    "node": "expression",
+    "fragment": "dci.[Date] = CAST(s.CheckinDate AS DATE)"
+  },
+  {
+    "id": "B06",
+    "description": "GUEST_REQUEST selects requests by their RequestTime period",
+    "file": "load_guest_request_fact.sql",
+    "node": "expression",
+    "fragment": "CAST(r.RequestTime AS DATE) BETWEEN '2024-01-01' AND '2024-12-31'"
+  },
+  {
+    "id": "B07",
+    "description": "GUEST_REQUEST computes ResponseTimeMinutes as DATEDIFF(MINUTE, RequestTime, ResolutionTime)",
+    "file": "load_guest_request_fact.sql",
+    "node": "insert_expression",
+    "fragment": "DATEDIFF(MINUTE, q.RequestTime, q.ResolutionTime)",
+    "min_matches": 1,
+    "insert_table": "dbo.GUEST_REQUEST",
+    "insert_column": "ResponseTimeMinutes"
+  },
+  {
+    "id": "B08",
+    "description": "GUEST_REQUEST links the request hour to the TIME dimension",
+    "file": "load_guest_request_fact.sql",
+    "node": "expression",
+    "fragment": "t.[Hour] = DATEPART(HOUR, q.RequestTime)"
+  },
+  {
+    "id": "B09",
+    "description": "GUEST_REQUEST maps ManagerInterventionCount as 1 or 0",
+    "file": "load_guest_request_fact.sql",
+    "node": "insert_expression",
+    "fragment": "CASE WHEN q.ManagerIntervention = 1 THEN 1 ELSE 0 END",
+    "min_matches": 1,
+    "insert_table": "dbo.GUEST_REQUEST",
+    "insert_column": "ManagerInterventionCount"
+  },
+  {
+    "id": "B10",
+    "description": "GUEST_REQUEST resolves Id_Employee by matching request date against SCD2 validity range",
+    "file": "load_guest_request_fact.sql",
+    "node": "case_expression",
+    "fragment": "CASE WHEN CAST(q.RequestTime AS DATE) BETWEEN d.ValidFrom AND d.ValidTo THEN 0 ELSE 1 END"
+  },
+  {
+    "id": "B11",
+    "description": "GUEST_REQUEST writes the resolved employee version key into Id_Employee",
+    "file": "load_guest_request_fact.sql",
+    "node": "insert_expression",
+    "fragment": "q.Id_Employee",
+    "min_matches": 1,
+    "insert_table": "dbo.GUEST_REQUEST",
+    "insert_column": "Id_Employee"
+  },
+  {
+    "id": "B12",
+    "description": "GUEST classifies AgeCategoryGuest with thresholds 15, 18, 30, 40, 50 and 60",
+    "file": "load_guest_dimension.sql",
+    "node": "case_expression",
+    "fragment": "CASE WHEN a.Age < 15 THEN 'below 15' WHEN a.Age < 18 THEN 'between 15 and 18' WHEN a.Age < 30 THEN 'from 18 to 30' WHEN a.Age < 40 THEN 'from 30 to 40' WHEN a.Age < 50 THEN 'from 40 to 50' WHEN a.Age < 60 THEN 'from 50 to 60' ELSE 'more than 60' END"
+  },
+  {
+    "id": "B13",
+    "description": "EMPLOYEE classifies WorkExperience at +1 year and +5 years from stint start",
+    "file": "load_employee_dimension.sql",
+    "node": "case_expression",
+    "fragment": "CASE WHEN b.ValidFrom < DATEADD(YEAR, 1, st.StintStart) THEN 'up to one year' WHEN b.ValidFrom < DATEADD(YEAR, 5, st.StintStart) THEN 'between one and five years' ELSE 'more than five years' END"
+  },
+  {
+    "id": "B14",
+    "description": "EMPLOYEE classifies AgeCategory with thresholds 18, 30, 40, 50 and 60",
+    "file": "load_employee_dimension.sql",
+    "node": "case_expression",
+    "fragment": "CASE WHEN a.Age < 18 THEN 'between 15 and 18' WHEN a.Age < 30 THEN 'from 18 to 30' WHEN a.Age < 40 THEN 'from 30 to 40' WHEN a.Age < 50 THEN 'from 40 to 50' WHEN a.Age < 60 THEN 'from 50 to 60' ELSE 'more than 60' END"
+  },
+  {
+    "id": "B15",
+    "description": "EMPLOYEE propagates manager stint changes down the reporting hierarchy (#LineChange)",
+    "file": "load_employee_dimension.sql",
+    "node": "expression",
+    "fragment": "lc.EmployeeID = s.Boss"
+  },
+  {
+    "id": "B16",
+    "description": "BRIDGE_EMPLOYEE_HIERARCHY links overlapping employee and boss validity intervals",
+    "file": "load_employee_hierarchy_bridge.sql",
+    "node": "expression",
+    "fragment": "b.EmployeeID = v.Boss AND b.ValidFrom <= v.ValidTo AND b.ValidTo >= v.ValidFrom"
+  },
+  {
+    "id": "B17",
+    "description": "BRIDGE_EMPLOYEE_HIERARCHY increments DepthDistance recursively in the closure CTE",
+    "file": "load_employee_hierarchy_bridge.sql",
+    "node": "expression",
+    "fragment": "c.DepthDistance + 1"
+  },
+  {
+    "id": "B18",
+    "description": "TIME maps hours to TimeOfDay (Morning 6-11, Afternoon 12-16, Evening 17-21, Night 22-5)",
+    "file": "create_load_time_dimension.sql",
+    "node": "case_expression",
+    "fragment": "CASE WHEN h.Hr BETWEEN 6 AND 11 THEN 'Morning' WHEN h.Hr BETWEEN 12 AND 16 THEN 'Afternoon' WHEN h.Hr BETWEEN 17 AND 21 THEN 'Evening' ELSE 'Night' END"
+  },
+  {
+    "id": "B19",
+    "description": "DATE classifies WorkingDay as weekend on Sat/Sun or public holidays",
+    "file": "create_load_date_dimension.sql",
+    "node": "case_expression",
+    "fragment": "CASE WHEN w.No >= 6 OR hol.IsPublic = 1 THEN 'weekend' ELSE 'working day' END"
+  },
+  {
+    "id": "B20",
+    "description": "DATE classifies Polish winter and summer vacation periods",
+    "file": "create_load_date_dimension.sql",
+    "node": "case_expression",
+    "fragment": "CASE WHEN (MONTH(d.D) = 12 AND DAY(d.D) >= 23) OR (MONTH(d.D) = 1 AND DAY(d.D) <= 6) OR (MONTH(d.D) = 1 AND DAY(d.D) >= 15) OR MONTH(d.D) = 2 THEN 'winter holiday' WHEN MONTH(d.D) IN (7, 8) THEN 'summer holiday' ELSE 'non-holiday' END"
+  },
+  {
+    "id": "B21",
+    "description": "FLAT_TABLE is loaded from the dbo.FlatTable semantic view",
+    "file": "load_flat_table.sql",
+    "node": "insert_source",
+    "fragment": "FROM dbo.FlatTable",
+    "min_matches": 1,
+    "insert_table": "dbo.FLAT_TABLE"
+  },
+  {
+    "id": "B22",
+    "description": "FLAT_TABLE2 is loaded from the dbo.FlatTable2 semantic view",
+    "file": "load_flat_table.sql",
+    "node": "insert_source",
+    "fragment": "FROM dbo.FlatTable2",
+    "min_matches": 1,
+    "insert_table": "dbo.FLAT_TABLE2"
+  },
+  {
+    "id": "B23",
+    "description": "FLAT_TABLE carries StayRequestVolumeCategory from dbo.FlatTable",
+    "file": "load_flat_table.sql",
+    "node": "insert_expression",
+    "fragment": "StayRequestVolumeCategory",
+    "min_matches": 1,
+    "insert_table": "dbo.FLAT_TABLE",
+    "insert_column": "StayRequestVolumeCategory"
+  },
+  {
+    "id": "B24",
+    "description": "FLAT_TABLE2 carries HotelManager from dbo.FlatTable2",
+    "file": "load_flat_table.sql",
+    "node": "insert_expression",
+    "fragment": "HotelManager",
+    "min_matches": 1,
+    "insert_table": "dbo.FLAT_TABLE2",
+    "insert_column": "HotelManager"
+  }
+]
