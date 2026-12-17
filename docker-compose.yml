@@ -20,8 +20,8 @@ services:
       - ./data_sources:/dw_data/sources:ro
       - ./etl_process_scripts:/dw_data/etl_process_scripts:ro
     ports:
-      # Maps host port 1433 to container port 1433, the default SQL Server port.
-      - "1433:1433"
+      # Maps host port 14330 to container port 1433, the default SQL Server port.
+      - "14330:1433"
     networks:
       - data-net
 
@@ -41,8 +41,8 @@ services:
       - ./data_sources:/dw_data/sources:ro
       - ./etl_process_scripts:/dw_data/etl_process_scripts:ro
     ports:
-      # Host port 1434 -> container port 1434 (1434 is used by the warehouse instance).
-      - "1434:1434"
+      # Host port 14340 -> container port 1433 (1433 is used by the warehouse instance).
+      - "14340:1433"
     networks:
       - data-net
 
