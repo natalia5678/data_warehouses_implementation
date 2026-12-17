@@ -16,7 +16,6 @@ VALUES = {
     "sourcehost": "fixture",
     "sourceuser": "fixture",
     "sourcepassword": "placeholder",
-    # "sourcepasswordhex": "00", # ADDED AFTER SECURITY FIXES
 }
 
 

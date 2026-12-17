@@ -26,11 +26,11 @@ Each static level was tested on a copy of `etl/` (`--etl-dir etl-copy`) with one
  
 | Level | Defect injected in the copy | Expected result | Observed |
 |---|---|---|---|
-| 1 | Delete the closing `)` of the `INSERT INTO dbo.FLAT_TABLE (...)` column list in `load_flat_table.sql` | syntax `[FAIL]` with file:line:col | *(fill in)* |
-| 2 | Rename `StayRequestVolumeCategory` to `StayRequestVolumeCategry` in `load_flat_table.sql` | unknown column `[FAIL]` | *(fill in)* |
-| 3 | Replace `TRUNCATE TABLE dbo.FLAT_TABLE;` with `DELETE FROM dbo.FLAT_TABLE;` | forbidden `DELETE` `[FAIL]` | *(fill in)* |
-| 4 | Remove `AND d.IsCurrent = 1` from `WHERE NOT EXISTS` in `load_guest_dimension.sql` | broken anti-duplicate guard `[FAIL]` | *(fill in)* |
-| 5 | Remove `'equipment issue'` from the complaint category list in `load_stay_fact.sql` | rule violation `[FAIL]` | *(fill in)* |
+| 1 | Delete the closing `)` of the `INSERT INTO dbo.FLAT_TABLE (...)` column list in `load_flat_table.sql` | syntax `[FAIL]` with file:line:col | `[FAIL] load_flat_table.sql:25:1 — Line 25, Position 1: Found unparsable section: 'INSERT INTO dbo.FLAT_TABLE WITH (TABLOCK) (…'` (exit 1) |
+| 2 | Rename `StayRequestVolumeCategory` to `StayRequestVolumeCategry` in `load_flat_table.sql` | unknown column `[FAIL]` | `[FAIL] load_flat_table.sql:27 — unknown column dbo.flat_table.stayrequestvolumecategry.` (exit 1) |
+| 3 | Replace `TRUNCATE TABLE dbo.FLAT_TABLE;` with `DELETE FROM dbo.FLAT_TABLE;` | forbidden `DELETE` `[FAIL]` | `[FAIL] load_flat_table.sql:23 — forbidden statement DELETE.` (exit 1; `FAIL=2` with accepted `$(SourcePassword)`) |
+| 4 | Remove `AND d.IsCurrent = 1` from `WHERE NOT EXISTS` in `load_guest_dimension.sql` | broken anti-duplicate guard `[FAIL]` | `[FAIL] load_guest_dimension.sql:74 — INSERT into GUEST without the expected NOT EXISTS filter.` (exit 1) |
+| 5 | Remove `'equipment issue'` from the complaint category list in `load_stay_fact.sql` | rule violation `[FAIL]` | `[FAIL] B04 — STAY_FACT counts complaints using the 4 specification complaint categories. Matches: 0/1.` (exit 1) |
  
 ---
  
@@ -87,10 +87,10 @@ N' (' + QUOTENAME(x.Columns) + N')'
  
 | Check | Command | Expected | Result |
 |---|---|---|---|
-| The review is gone | `python3 -m verification_of_etl_scripts_correctness static` | no `[REVIEW]` for line 40 of `create_nonclustered_indexes_facts.sql`; Levels 1, 2, 4, 5 unchanged | *(fill in)* |
-| The 16 indexes are still created | `python3 -m verification_of_etl_scripts_correctness output`, then `python orchestration/03_verify.py --checks constraints_and_indexes` | `[PASS]` | *(fill in)* |
- 
-If a `[REVIEW]` remains on this script, the cause is the variables `@StayOn` / `@RequestOn` (appended on the next line). They are built only from literals by `CASE`, so they can be documented as safe.
+| The review is gone | `python3 -m verification_of_etl_scripts_correctness static` | no `[REVIEW]` for line 40 of `create_nonclustered_indexes_facts.sql`; Levels 1, 2, 4, 5 unchanged | `[PASS] All dynamic EXEC statements are built exclusively from safe literals / QUOTENAME() / safe variables.` (`PASS=40, FAIL=1, REVIEW=7`; identical with `--partitioned`) |
+| The 16 indexes are still created | `python3 -m verification_of_etl_scripts_correctness output`, then `python orchestration/03_verify.py --checks constraints_and_indexes` | `[PASS]` | Level 6: 50 `[PASS]`, 0 `[FAIL]`; `03_verify.py`: 6/6 `PASS` (0 of 38 indexes missing, 0 disabled, 0 of 16 FKs missing, 0 untrusted FKs/checks, 0 fact indexes off `PS_MONTHLY_DATE`; exit 0) |
+
+No `[REVIEW]` remains on this script in Level 3 because `injection.py` traces `@StayOn` and `@RequestOn` back to `CASE` expressions built exclusively from string literals.
  
 ### 4.2 Issue 4: `FLAT_TABLE2` work experience (Level 6 FAIL ×2)
  
@@ -119,9 +119,9 @@ The upper boundary of the view now matches the dimension. The lower boundary (`Y
  
 | Check | Command | Expected | Result |
 |---|---|---|---|
-| The view is correct | `SELECT WorkExperience FROM dbo.FlatTable2 WHERE RequestID = 'REQ00000007'` | `more than five years` | *(fill in)* |
-| The table is rebuilt | `python3 orchestration/02_ETL.py --steps flat`, then `SELECT WorkExperience FROM dbo.FLAT_TABLE2 WHERE RequestID = 'REQ00000007'` | `more than five years` | *(fill in)* |
-| Level 6 | `python3 -m verification_of_etl_scripts_correctness output` | `FLAT_TABLE2` `[PASS]` in Batch 2 and in the replay | *(fill in)* |
+| The view is correct | `SELECT WorkExperience FROM dbo.FlatTable2 WHERE RequestID = 'REQ00000007'` | `more than five years` | `more than five years` (1 row) |
+| The table is rebuilt | `python3 orchestration/02_ETL.py --steps flat`, then `SELECT WorkExperience FROM dbo.FLAT_TABLE2 WHERE RequestID = 'REQ00000007'` | `more than five years` | `FLAT_TABLE`: 4 rows, `FLAT_TABLE2`: 8 rows; query returned `more than five years` |
+| Level 6 | `python3 -m verification_of_etl_scripts_correctness output` | `FLAT_TABLE2` `[PASS]` in Batch 2 and in the replay | `[PASS]` in Batch 2 and in the replay (Level 6: 50 `[PASS]`, 0 `[FAIL]`) |
  
 ### 4.3 Not changed
  
@@ -156,7 +156,7 @@ All seven scripts build `@sql` with `SELECT @sql += … FROM sys.tables / sys.in
 | Level 6, Batch 1 and 2: the disable, enable, index and cleanup steps | all ran with `ok`, no errors |
 | Level 6: cleanup step | 2 temporary tables dropped, `TemporaryTablesLeft = 0` |
 | Level 6: replay of Batch 2 | `GUEST`, `EMPLOYEE`, `BRIDGE_EMPLOYEE_HIERARCHY`, `STAY_FACT`, `GUEST_REQUEST`, `FLAT_TABLE`, `FLAT_TABLE2` identical, so no real table was dropped or left disabled |
-| `python orchestration/03_verify.py --checks constraints_and_indexes` after the `output` run: all indexes and foreign keys exist, nothing disabled, every constraint trusted | *(fill in)* |
+| `python orchestration/03_verify.py --checks constraints_and_indexes` after the `output` run: all indexes and foreign keys exist, nothing disabled, every constraint trusted | 6/6 `PASS` (exit 0): 0 of 38 indexes missing, 0 disabled, 0 of 16 FKs missing, 0 disabled/untrusted FKs, 0 disabled/untrusted checks (of 32), 0 fact indexes not on `PS_MONTHLY_DATE` |
  
 ---
  
@@ -164,12 +164,14 @@ All seven scripts build `@sql` with `SELECT @sql += … FROM sys.tables / sys.in
  
 | Level | Before fixes | After fixes |
 |---|---|---|
-| 1 Syntax | PASS, 7 REVIEW | *(fill in; expected: PASS, 7 REVIEW, justified in 4.3)* |
-| 2 Schema | PASS | *(fill in)* |
-| 3 Security | 1 FAIL, 1 REVIEW | *(fill in; expected: 1 FAIL accepted in 4.3, no REVIEW)* |
-| 4 Data quality | PASS | *(fill in)* |
-| 5 Business rules | PASS | *(fill in)* |
-| 6 Output | 2 FAIL (same defect) | *(fill in; expected: PASS)* |
+| 1 Syntax | 1 PASS, 7 REVIEW | 1 PASS, 7 REVIEW (justified in 4.3) |
+| 2 Schema | 1 PASS | 1 PASS (non-partitioned and `--partitioned`) |
+| 3 Security | 1 PASS, 1 FAIL, 1 REVIEW | 2 PASS, 1 FAIL (accepted in 4.3), 0 REVIEW |
+| 4 Data quality | 12 PASS | 12 PASS |
+| 5 Business rules | 24 PASS | 24 PASS |
+| 6 Output | 48 PASS, 2 FAIL (same defect) | 50 PASS, 0 FAIL (Batch 1: 13, Batch 2: 17, Replay: 20) |
+ 
+**Total (`all`):** **PASS = 90, FAIL = 1, REVIEW = 7** (exit code 1).
  
 The exit code of `all` stays 1 because of the accepted Level 3 finding (issue 1). Without it, the exit code would be 2, because of the seven reviewed `[REVIEW]` lines (issue 3).
  
