@@ -37,7 +37,7 @@ INSERT @Index (Ord, TableName, IndexName, Columns) VALUES
 DECLARE @sql NVARCHAR(MAX) = N'';
 SELECT @sql += CASE
         WHEN i.object_id IS NULL
-            THEN N'CREATE NONCLUSTERED INDEX ' + QUOTENAME(x.IndexName) + N' ON dbo.' + QUOTENAME(x.TableName) + N' (' + x.Columns + N')'
+            THEN N'CREATE NONCLUSTERED INDEX ' + QUOTENAME(x.IndexName) + N' ON dbo.' + QUOTENAME(x.TableName) + N' (' + QUOTENAME(x.Columns) + N')'
                  + CASE x.TableName WHEN N'STAY_FACT' THEN @StayOn ELSE @RequestOn END + N';' + CHAR(10)
         WHEN i.is_disabled = 1
             THEN N'ALTER INDEX ' + QUOTENAME(x.IndexName) + N' ON dbo.' + QUOTENAME(x.TableName) + N' REBUILD;' + CHAR(10)

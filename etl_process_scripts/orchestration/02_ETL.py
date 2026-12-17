@@ -144,7 +144,9 @@ class Etl:
         # every script gets the same variables (a script uses only the ones it needs)
         variables = {"FromDate": a.date_from, "ToDate": a.date_to, "CsvPart": a.csv, "SourceDir": CONTAINER_SOURCES,
                      "KeepTemporary": 1 if a.keep_temporary_tables else 0,
-                     "SourceHost": SOURCE_HOST, "SourceUser": "sa", "SourcePassword": a.sa_password}
+                     "SourceHost": SOURCE_HOST, "SourceUser": "sa",
+                     "SourcePassword": a.sa_password}
+                     # "SourcePasswordHex": a.sa_password.encode("utf-16-le").hex() # FIX AFTER ETL VERIFICATION
         self.dw.run_file(E / f, db, variables, show=show, title=f"{title}  [{f}]")
 
     def run(self):

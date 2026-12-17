@@ -113,7 +113,7 @@ SELECT
     e.DateOfAcceptance,
     CAST(CASE
         WHEN xp.Years < 1  THEN 'up to one year'
-        WHEN xp.Years <= 5 THEN 'between one and five years'
+        WHEN xp.Years < 5 THEN 'between one and five years' -- FIX FOR LVL 6
         ELSE 'more than five years'
     END AS VARCHAR(30))                                AS WorkExperience,
     e.DateOfBirth,

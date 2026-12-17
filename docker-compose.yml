@@ -41,8 +41,8 @@ services:
       - ./data_sources:/dw_data/sources:ro
       - ./etl_process_scripts:/dw_data/etl_process_scripts:ro
     ports:
-      # Host port 1434 -> container port 1433 (1433 is used by the warehouse instance).
-      - "1434:1433"
+      # Host port 1434 -> container port 1434 (1434 is used by the warehouse instance).
+      - "1434:1434"
     networks:
       - data-net
 

@@ -23,6 +23,7 @@ RESTRICTED_INPUTS = {
     "sourcedir",
     "sourcehost",
     "sourceuser",
+    # "sourcepasswordhex", # ADDED FOR SECURITY LVL AFTER ETL VERIFICATION
 }
 
 
